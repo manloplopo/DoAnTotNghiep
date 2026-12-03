@@ -1,0 +1,83 @@
+{% extends "products/base.html" %}
+{% block title %}Báo cáo và nhập/xuất dữ liệu{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Báo cáo và nhập/xuất dữ liệu</h1>
+
+<form method="get">
+    <div style="display:flex; flex-wrap:wrap; gap:14px; margin:14px 0; align-items:flex-end;">
+        <div>
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Từ ngày</label>
+            <input type="date" name="date_from" class="search-input">
+        </div>
+        <div>
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Đến ngày</label>
+            <input type="date" name="date_to" class="search-input">
+        </div>
+        <div>
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Trạng thái đơn</label>
+            <select name="status" class="sort-select">
+                <option value="">Tất cả</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <label style="font-size:0.9rem;">
+            <input type="checkbox" name="low" value="1"> Tồn kho: chỉ sản phẩm tồn thấp
+        </label>
+    </div>
+
+    <div style="overflow-x:auto;">
+    <table style="width:100%; border-collapse: collapse;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--line); text-align:left;">
+                <th style="padding:10px 8px;">Báo cáo</th>
+                <th style="padding:10px 8px;">Nội dung</th>
+                <th style="padding:10px 8px;">Tải về</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr style="border-bottom:1px solid var(--line);">
+                <td style="padding:10px 8px;"><strong>Đơn hàng</strong></td>
+                <td style="padding:10px 8px;">Theo khoảng ngày đặt và trạng thái đơn.</td>
+                <td style="padding:10px 8px; white-space:nowrap;">
+                    <button type="submit" formaction="{% url 'products:export_orders' %}" name="format" value="xlsx">Excel</button>
+                    <button type="submit" formaction="{% url 'products:export_orders' %}" name="format" value="csv">CSV</button>
+                </td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--line);">
+                <td style="padding:10px 8px;"><strong>Doanh thu</strong></td>
+                <td style="padding:10px 8px;">Chỉ tính đơn đã hoàn thành. Excel có thêm sheet theo sản phẩm; CSV chỉ có bảng theo ngày.</td>
+                <td style="padding:10px 8px; white-space:nowrap;">
+                    <button type="submit" formaction="{% url 'products:export_revenue' %}" name="format" value="xlsx">Excel</button>
+                    <button type="submit" formaction="{% url 'products:export_revenue' %}" name="format" value="csv">CSV</button>
+                </td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--line);">
+                <td style="padding:10px 8px;"><strong>Tồn kho</strong></td>
+                <td style="padding:10px 8px;">Tồn kho hiện tại, có thể chỉ lấy sản phẩm tồn thấp.</td>
+                <td style="padding:10px 8px; white-space:nowrap;">
+                    <button type="submit" formaction="{% url 'products:export_stock' %}" name="format" value="xlsx">Excel</button>
+                    <button type="submit" formaction="{% url 'products:export_stock' %}" name="format" value="csv">CSV</button>
+                </td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--line);">
+                <td style="padding:10px 8px;"><strong>Danh sách sản phẩm</strong></td>
+                <td style="padding:10px 8px;">Đúng định dạng file nhập: sửa rồi nhập lại để cập nhật hàng loạt.</td>
+                <td style="padding:10px 8px; white-space:nowrap;">
+                    <button type="submit" formaction="{% url 'products:export_products_file' %}" name="format" value="xlsx">Excel</button>
+                    <button type="submit" formaction="{% url 'products:export_products_file' %}" name="format" value="csv">CSV</button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    </div>
+</form>
+
+{% if is_admin_role %}
+<p style="margin-top:24px;">
+    <a href="{% url 'products:import_products' %}" style="font-weight:700;">Nhập sản phẩm từ file CSV/Excel →</a>
+</p>
+{% endif %}
+{% endblock %}

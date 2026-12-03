@@ -1,0 +1,298 @@
+{% load static %}<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}Shop thể thao{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5.3 (file cục bộ): vẫn dùng cho dropdown/collapse/alert -->
+    <link rel="stylesheet" href="{% static 'products/vendor/bootstrap/bootstrap.min.css' %}">
+    <!-- CSS riêng của dự án: nạp sau Bootstrap để ghi đè -->
+    <link rel="stylesheet" href="{% static 'products/css/style.css' %}">
+</head>
+<body>
+    <!-- ============ SVG sprite (icon nội tuyến, không dùng emoji) ============ -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19.5" r="1.5" fill="currentColor"/><circle cx="17" cy="19.5" r="1.5" fill="currentColor"/></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    </svg>
+
+    <a class="skip-link" href="#main">Bỏ qua, đến nội dung chính</a>
+
+    <!-- ============ 1. THANH TIỆN ÍCH (desktop) ============ -->
+    <div class="utility-bar">
+        <div class="container utility-bar__inner">
+            <p class="utility-bar__left">
+                <span>Hotline: 0868903464</span>
+                <span class="sep" aria-hidden="true">|</span>
+                <a href="{% url 'products:info_page' 'he-thong-cua-hang' %}">Hệ thống cửa hàng</a>
+            </p>
+            <p class="utility-bar__right">
+                <a href="{% url 'products:my_orders' %}">Tra cứu đơn hàng</a>
+                <span class="sep" aria-hidden="true">|</span>
+                {% if request.user.is_authenticated %}
+                <a href="{% url 'products:my_account' %}">Tài khoản: {{ request.user.username }}</a>
+                <span class="sep" aria-hidden="true">|</span>
+                <a href="{% url 'products:logout' %}">Đăng xuất</a>
+                {% else %}
+                <a href="{% url 'products:login' %}">Đăng nhập</a>
+                <span class="sep" aria-hidden="true">|</span>
+                <a href="{% url 'products:register' %}">Đăng ký</a>
+                {% endif %}
+                {% if show_demo_switcher %}
+                <label class="visually-hidden" for="demo-switch-desktop">Chuyển người dùng demo</label>
+                <select id="demo-switch-desktop" class="demo-switch" data-demo-switch>
+                    <option value="guest" {% if request.session.demo_username == None or request.session.demo_username == 'guest_user' %}selected{% endif %}>Khách chưa đăng nhập</option>
+<option value="demo_user_1" {% if request.session.demo_username == 'demo_user_1' %}selected{% endif %}>Người dùng thích Cầu lông</option>
+<option value="demo_user_2" {% if request.session.demo_username == 'demo_user_2' %}selected{% endif %}>Người dùng thích Tennis</option>
+<option value="demo_user_3" {% if request.session.demo_username == 'demo_user_3' %}selected{% endif %}>Người dùng thích Bóng đá</option>
+<option value="demo_user_4" {% if request.session.demo_username == 'demo_user_4' %}selected{% endif %}>Người dùng thích Gym</option>
+                </select>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- ============ 2. HEADER ============ -->
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <button class="hdr-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+                <svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-menu"/></svg>
+            </button>
+
+            <a class="logo" href="{% url 'products:home' %}">Shop Đồ Thể Thao</a>
+
+            <div class="hdr-search">
+                <form class="search-box" method="get" action="{% url 'products:product_list' %}" role="search">
+                    <label class="visually-hidden" for="site-search">Tìm sản phẩm theo tên</label>
+                    <input id="site-search" class="search-box__input" type="search" name="q"
+                           value="{{ request.GET.q }}" placeholder="Tìm sản phẩm theo tên..." autocomplete="off">
+                    <button class="search-box__btn" type="submit">
+                        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg>
+                        <span class="search-box__btn-text">Tìm kiếm</span>
+                    </button>
+                </form>
+                <div class="trending">
+                    <span>Tìm nhiều nhất:</span>
+                    <ul>
+                        <li><a href="{% url 'products:product_list' %}?q=Bóng đá">Bóng đá</a></li>
+                        <li><a href="{% url 'products:product_list' %}?q=Găng tay thủ môn">Găng tay thủ môn</a></li>
+                        <li><a href="{% url 'products:product_list' %}?q=Bọc ống quyển">Bọc ống quyển</a></li>
+                        <li><a href="{% url 'products:product_list' %}?q=Giày">Giày</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <a class="hdr-cart" href="{% url 'products:my_cart' %}" aria-label="Giỏ hàng">
+                <svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-cart"/></svg>
+                <span class="hdr-cart__text">Giỏ hàng</span>
+                <span class="badge-count" data-cart-count>{{ cart_count|default:0 }}</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- ============ 3. THANH ĐIỀU HƯỚNG ============ -->
+    <nav class="site-nav collapse" id="mainNav" aria-label="Điều hướng chính">
+        <div class="container site-nav__inner">
+            <div class="dropdown nav-cat">
+                <button class="nav-cat__btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg>
+                    Danh mục sản phẩm
+                </button>
+                <ul class="dropdown-menu">
+                    {% block nav_categories %}
+                    <li><a class="dropdown-item" href="{% url 'products:product_list' %}?sport=cau_long">Cầu lông</a></li>
+                    <li><a class="dropdown-item" href="{% url 'products:product_list' %}?sport=tennis">Tennis</a></li>
+                    <li><a class="dropdown-item" href="{% url 'products:product_list' %}?sport=bong_da">Bóng đá</a></li>
+                    <li><a class="dropdown-item" href="{% url 'products:product_list' %}?sport=chay_bo">Chạy bộ</a></li>
+                    <li><a class="dropdown-item" href="{% url 'products:product_list' %}?sport=gym">Gym / Tập luyện</a></li>
+                    <li><a class="dropdown-item" href="{% url 'products:product_list' %}?sport=khac">Khác</a></li>
+                    {% endblock %}
+                </ul>
+            </div>
+
+            <ul class="site-nav__list">
+                <li><a class="nav-link-x" href="{% url 'products:home' %}">Trang chủ</a></li>
+                <li><a class="nav-link-x" href="{% url 'products:product_list' %}">Sản phẩm</a></li>
+                {% if is_staff_role %}
+                <li class="dropdown">
+                    <a class="nav-link-x dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Quản lý</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'products:staff_orders' %}">Quản lý đơn hàng</a></li>
+                        <li><a class="dropdown-item" href="{% url 'products:stock_dashboard' %}">Kho</a></li>
+                        <li><a class="dropdown-item" href="{% url 'products:insights_page' %}">Gợi ý nhập hàng</a></li>
+                        <li><a class="dropdown-item" href="{% url 'products:scan_page' %}">Quét mã nhập/xuất kho</a></li>
+                        <li><a class="dropdown-item" href="{% url 'products:qr_sheet' %}">In tem QR</a></li>
+                        <li><a class="dropdown-item" href="{% url 'products:reports' %}">Báo cáo</a></li>
+                        {% if is_admin_role %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{% url 'products:user_management' %}">Quản lý người dùng</a></li>
+                        {% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+                <li><a class="nav-link-x" href="{% url 'products:my_orders' %}">Đơn hàng</a></li>
+                <li><a class="nav-link-x" href="{% url 'products:my_favorites' %}">Yêu thích</a></li>
+                <li><a class="nav-link-x" href="{% url 'products:info_page' 'huong-dan-mua-hang' %}">Hướng dẫn</a></li>
+
+                <!-- Chỉ hiện trong menu mobile (desktop đã có ở thanh tiện ích) -->
+                {% if request.user.is_authenticated %}
+                <li class="only-mobile"><a class="nav-link-x" href="{% url 'products:logout' %}">Đăng xuất ({{ request.user.username }})</a></li>
+                {% else %}
+                <li class="only-mobile"><a class="nav-link-x" href="{% url 'products:login' %}">Đăng nhập</a></li>
+                <li class="only-mobile"><a class="nav-link-x" href="{% url 'products:register' %}">Đăng ký</a></li>
+                {% endif %}
+                {% if show_demo_switcher %}
+                <li class="only-mobile demo-row">
+                    <label class="visually-hidden" for="demo-switch-mobile">Chuyển người dùng demo</label>
+                    <select id="demo-switch-mobile" class="demo-switch" data-demo-switch>
+                       <option value="guest" {% if request.session.demo_username == None or request.session.demo_username == 'guest_user' %}selected{% endif %}>Khách chưa đăng nhập</option>
+<option value="demo_user_1" {% if request.session.demo_username == 'demo_user_1' %}selected{% endif %}>Người dùng thích Cầu lông</option>
+<option value="demo_user_2" {% if request.session.demo_username == 'demo_user_2' %}selected{% endif %}>Người dùng thích Tennis</option>
+<option value="demo_user_3" {% if request.session.demo_username == 'demo_user_3' %}selected{% endif %}>Người dùng thích Bóng đá</option>
+<option value="demo_user_4" {% if request.session.demo_username == 'demo_user_4' %}selected{% endif %}>Người dùng thích Gym</option>
+                    </select>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- ============ NỘI DUNG ============ -->
+    <main id="main" class="container">
+        {% if messages %}
+        <div class="mt-3">
+            {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ============ 7. FOOTER ============ -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="site-footer__grid">
+                <section>
+                    <h2>Thông tin chung</h2>
+                    <p>Shop Đồ Thể Thao, cửa hàng đồ thể thao trực tuyến.</p>
+                    <p>Đường M1, quận Bình Tân, TP.HCM</p>
+                </section>
+                <section>
+                    <h2>Chính sách</h2>
+                    <ul>
+                        <li><a href="{% url 'products:info_page' 'chinh-sach-van-chuyen' %}">Chính sách vận chuyển</a></li>
+                        <li><a href="{% url 'products:info_page' 'chinh-sach-doi-tra' %}">Chính sách đổi trả</a></li>
+                        <li><a href="{% url 'products:info_page' 'chinh-sach-thanh-toan' %}">Chính sách thanh toán</a></li>
+                    </ul>
+                </section>
+                <section>
+                    <h2>Hướng dẫn</h2>
+                    <ul>
+                        <li><a href="{% url 'products:info_page' 'huong-dan-mua-hang' %}">Hướng dẫn mua hàng</a></li>
+                        <li><a href="{% url 'products:my_orders' %}">Tra cứu đơn hàng</a></li>
+                        <li><a href="{% url 'products:my_cart' %}">Giỏ hàng</a></li>
+                    </ul>
+                </section>
+                <section>
+                    <h2>Liên hệ</h2>
+                    <ul>
+                        <li>Hotline:  0868903464</li>
+                        <li>Email: quangman@gmail.com</li>
+                        <li>Địa chỉ: 67 Đường M1, quận Bình Tân, TP.HCM</li>
+                    </ul>
+                </section>
+            </div>
+            <p class="site-footer__copy">© {% now "Y" %} Shop Đồ Thể Thao</p>
+        </div>
+    </footer>
+
+    <!-- ============ MOBILE: THANH ĐIỀU HƯỚNG DƯỚI CÙNG ============ -->
+    <nav class="bottom-nav" aria-label="Điều hướng nhanh">
+        <a href="{% url 'products:home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>
+            <svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-home"/></svg><span>Trang chủ</span>
+        </a>
+        <a href="{% url 'products:home' %}#danh-muc">
+            <svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-grid"/></svg><span>Danh mục</span>
+        </a>
+        <a href="{% url 'products:my_cart' %}" {% if request.resolver_match.url_name == 'my_cart' %}aria-current="page"{% endif %}>
+            <svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-cart"/></svg><span>Giỏ hàng</span>
+        </a>
+        <a href="{% if request.user.is_authenticated %}{% url 'products:my_account' %}{% else %}{% url 'products:login' %}{% endif %}">
+            <svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-user"/></svg><span>Tài khoản</span>
+        </a>
+    </nav>
+
+    <!-- Thông báo nhanh (thêm vào giỏ, lỗi...) -->
+    <div id="toast" class="toast-live" role="status" aria-live="polite"></div>
+
+    <script src="{% static 'products/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+    <script>
+    (function () {
+        var toast = document.getElementById('toast'), timer;
+        function showToast(msg, isError) {
+            toast.textContent = msg;
+            toast.className = 'toast-live is-visible' + (isError ? ' is-error' : '');
+            clearTimeout(timer);
+            timer = setTimeout(function () { toast.className = 'toast-live'; }, 2800);
+        }
+
+        // Chuyển người dùng demo (chỉ khi DEBUG)
+        document.querySelectorAll('[data-demo-switch]').forEach(function (sel) {
+            sel.addEventListener('change', function () {
+                location.href = "{% url 'products:switch_user' %}?username=" + encodeURIComponent(sel.value) +
+                    "&next=" + encodeURIComponent(location.pathname);
+            });
+        });
+
+        // Thêm vào giỏ bằng AJAX (nút trên card sản phẩm)
+        var csrf = document.querySelector('meta[name="csrf-token"]').content;
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-add-cart]');
+            if (!btn || btn.disabled) return;
+            btn.disabled = true;
+            fetch(btn.dataset.url, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData()
+            }).then(function (res) {
+                if (res.status === 401) {
+                    return res.json().then(function (d) {
+                        location.href = d.login_url + '?next=' + encodeURIComponent(location.pathname + location.search);
+                    });
+                }
+                return res.json().catch(function () { return {}; }).then(function (data) {
+                    if (!res.ok || data.status === 'error') {
+                        showToast(data.message || 'Có lỗi xảy ra, vui lòng thử lại.', true);
+                    } else {
+                        showToast('Đã thêm vào giỏ hàng.');
+                        document.querySelectorAll('[data-cart-count]').forEach(function (el) {
+                            el.textContent = (parseInt(el.textContent, 10) || 0) + 1;
+                        });
+                    }
+                });
+            }).catch(function () {
+                showToast('Có lỗi xảy ra, vui lòng thử lại.', true);
+            }).finally(function () { btn.disabled = false; });
+        });
+    })();
+    </script>
+    {% include "products/_chat_widget.html" %}
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

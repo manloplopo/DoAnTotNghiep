@@ -1,0 +1,130 @@
+{% extends "products/base.html" %}
+{% load sport_icons %}
+{% block title %}Giỏ hàng{% endblock %}
+
+{% block content %}
+<a href="{% url 'products:product_list' %}" class="back-link">← Quay lại danh sách sản phẩm</a>
+
+<h1 class="page-title">Giỏ hàng của bạn</h1>
+
+<div class="row g-4 mt-1">
+    <!-- Cột danh sách sản phẩm trong giỏ -->
+    <div class="col-lg-8">
+        {% if cart_items %}
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Size</th>
+                        <th>Đơn giá</th>
+                        <th>Số lượng</th>   
+                        <th>Thành tiền</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in cart_items %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'products:product_detail' item.product.id %}" class="fw-semibold">{{ item.product.name }}</a>
+                            <div class="small text-muted">{{ item.product.brand }}</div>
+                        </td>
+                        <td>{{ item.size|default:"—" }}</td>
+                        <td class="text-nowrap">{{ item.product.price|floatformat:0 }} đ</td>
+                                                <td>
+                            <form method="post" action="{% url 'products:update_cart_quantity' item.id %}" class="cart-qty-form">
+                                {% csrf_token %}
+                                <div class="input-group input-group-sm" style="width: 130px;">
+                                    <button type="button" class="btn btn-outline-secondary" data-step="-1">−</button>
+                                    <input type="number" class="form-control text-center" name="quantity"
+                                           value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}">
+                                    <button type="button" class="btn btn-outline-secondary" data-step="1">+</button>
+                                </div>
+                            </form>
+                        </td>
+                        <td class="text-nowrap fw-bold" style="color: var(--accent);">{{ item.subtotal|floatformat:0 }} đ</td>
+                        <td class="text-center">
+                            <form method="post" action="{% url 'products:remove_from_cart' item.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">✕ Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-note">Giỏ hàng hiện đang trống. Hãy chọn sản phẩm và bấm "🛒 Thêm vào giỏ"!</p>
+        {% endif %}
+    </div>
+
+    <!-- Cột tóm tắt thanh toán -->
+    <div class="col-lg-4">
+        <div class="border rounded-3 p-4 bg-white">
+            <h3 class="h5 fw-bold mt-0">Tóm tắt đơn hàng</h3>
+            <div class="d-flex justify-content-between my-3">
+                <span>Tổng số lượng:</span>
+                <strong>{{ total_quantity }} sản phẩm</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-4 fs-5">
+                <span>Tổng tiền:</span>
+                <strong style="color: var(--accent);">{{ total_amount|floatformat:0 }} đ</strong>
+            </div>
+            {% if cart_items %}
+            <a href="{% url 'products:checkout' %}" class="btn btn-success w-100 fw-bold py-2">Tiến hành đặt hàng</a>
+            {% else %}
+            <button type="button" class="btn btn-secondary w-100 fw-bold py-2" disabled>Giỏ hàng trống</button>
+            {% endif %}
+            <a href="{% url 'products:my_orders' %}" class="d-block text-center mt-3 small">Xem đơn hàng của tôi</a>
+        </div>
+    </div>
+</div>
+
+<!-- Khối gợi ý kèm theo dựa trên món đồ trong giỏ -->
+{% if cart_recommendations %}
+<div style="margin-top: 40px; border-top: 1px solid var(--line); padding-top: 24px;">
+    <h3 class="h5 fw-bold mb-3">🛍 Gợi ý mua kèm phù hợp với giỏ hàng</h3>
+    <div class="grid" style="margin-bottom:0;">
+        {% for item in cart_recommendations %}
+        <div class="card">
+            <div class="card-visual" style="--tag-color: var(--c-{{ item.sport }});">
+                {% sport_icon item.sport 56 %}
+                <span class="sport-tag">{{ item.get_sport_display }}</span>
+            </div>
+            <div class="card-body">
+                <div class="card-title">{{ item.name }}</div>
+                <div class="card-brand">{{ item.brand }}</div>
+                <div class="card-price">{{ item.price|floatformat:0 }} đ</div>
+            </div>
+            <a href="{% url 'products:product_detail' item.id %}" class="card-cta">Xem chi tiết</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+
+
+<script>
+document.querySelectorAll('.cart-qty-form').forEach(function (form) {
+    const input = form.querySelector('input[name="quantity"]');
+    const max = parseInt(input.max) || 1;
+    form.querySelectorAll('[data-step]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const v = (parseInt(input.value) || 1) + parseInt(btn.dataset.step);
+            if (v < 1 || v > max) return;   // xóa món đã có nút "✕ Xóa" riêng
+            input.value = v;
+            form.submit();
+        });
+    });
+    input.addEventListener('change', function () {
+        input.value = Math.min(Math.max(parseInt(input.value) || 1, 1), max);
+        form.submit();
+    });
+});
+</script>
+
+
+{% endblock %}

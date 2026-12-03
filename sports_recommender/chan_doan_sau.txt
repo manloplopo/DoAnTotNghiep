@@ -1,0 +1,17 @@
+CHẨN ĐOÁN ĐỒNG BỘ: 'local' (sqlite) → 'online' (postgresql)
+==============================================================================
+
+[Sản phẩm] 'local': 215 dòng, 215 khóa tự nhiên khác nhau
+
+[Sản phẩm] 'online': 215 dòng, 215 khóa tự nhiên khác nhau
+  Khóa chỉ có ở 'local': 0 | chỉ có ở 'online': 0
+
+[Hành vi] 'local': 11496 dòng, chỉ 11490 bộ (người dùng, sản phẩm, hành vi) khác nhau
+
+[Hành vi] 'online': 11496 dòng, chỉ 11490 bộ (người dùng, sản phẩm, hành vi) khác nhau
+  Số dòng ở 'local' mà 'online' còn thiếu (theo cách đếm mới): 0
+
+[Nhật ký kho] 'local': 31 dòng | 'online': 31 dòng | 'online' còn thiếu: 0
+
+==============================================================================
+Không thấy chênh lệch nào do đồng bộ: hai CSDL khớp theo cách nhận diện của sync.py.

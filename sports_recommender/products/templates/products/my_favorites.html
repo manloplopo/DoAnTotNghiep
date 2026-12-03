@@ -1,0 +1,31 @@
+{% extends "products/base.html" %}
+{% block title %}Sản phẩm yêu thích | Shop thể thao{% endblock %}
+
+{% block content %}
+<section class="catalog" aria-labelledby="fav-title">
+    <h1 id="fav-title" class="page-title-x">Sản phẩm yêu thích</h1>
+
+    {% if products %}
+    <p class="result-count-x">Bạn có {{ products|length }} sản phẩm yêu thích</p>
+    <div class="pgrid">
+        {% for product in products %}
+        <div>
+            {% include "products/_product_card.html" with product=product %}
+            <form method="post" action="{% url 'products:toggle_favorite' product.id %}" class="mt-2">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'products:my_favorites' %}">
+                <button type="submit" class="btn-outline">Bỏ yêu thích</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <svg class="icon" width="48" height="48" aria-hidden="true"><use href="#i-search"/></svg>
+        <h2>Chưa có sản phẩm yêu thích</h2>
+        <p>Mở một sản phẩm và bấm yêu thích để lưu lại ở đây.</p>
+        <a class="btn-primary" href="{% url 'products:product_list' %}">Xem sản phẩm</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

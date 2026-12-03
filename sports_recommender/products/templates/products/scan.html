@@ -1,0 +1,154 @@
+{% extends "products/base.html" %}
+{% block title %}Quét mã nhập/xuất kho{% endblock %}
+
+{% block content %}
+<a href="{% url 'products:stock_dashboard' %}" class="back-link">← Dashboard tồn kho</a>
+<h1 class="page-title">Quét mã nhập/xuất kho</h1>
+
+<form id="scan-form" autocomplete="off" onsubmit="return false;">
+    {% csrf_token %}
+    <div style="display:flex; gap:22px; flex-wrap:wrap; align-items:center; margin:12px 0;">
+        <label><input type="radio" name="direction" value="in" checked> <strong style="color:#198754;">Nhập kho</strong></label>
+        <label><input type="radio" name="direction" value="out"> <strong style="color:#dc3545;">Xuất kho</strong></label>
+        <label>Số lượng mỗi lần quét:
+            <input type="number" id="qty" value="1" min="1" max="1000" style="width:80px; padding:4px;">
+        </label>
+    </div>
+    <input type="text" id="scan-input" class="search-input" autofocus
+           placeholder="Đưa mã QR/mã vạch trước thiết bị quét..."
+           style="width:100%; font-size:1.2rem; padding:14px;">
+    <div id="focus-hint" style="display:none; color:#dc3545; font-size:0.85rem; margin-top:6px;">
+        Ô quét chưa được chọn. Bấm vào ô trên (hoặc vùng trống của trang) để tiếp tục quét.
+    </div>
+</form>
+
+<div id="result" style="display:none; margin:14px 0; padding:12px 16px; border-radius:6px; font-weight:600; font-size:1.05rem;"></div>
+
+<h3>Lịch sử quét trong phiên này</h3>
+<div style="overflow-x:auto;">
+<table id="log" style="width:100%; border-collapse: collapse;">
+    <thead>
+        <tr style="border-bottom:2px solid var(--line); text-align:left;">
+            <th style="padding:8px;">Giờ</th>
+            <th style="padding:8px;">Mã</th>
+            <th style="padding:8px;">Sản phẩm</th>
+            <th style="padding:8px;">Thay đổi</th>
+            <th style="padding:8px;">Tồn kho</th>
+            <th style="padding:8px;">Ghi chú</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+</div>
+
+<script>
+(function () {
+    const input = document.getElementById("scan-input");
+    const qty = document.getElementById("qty");
+    const result = document.getElementById("result");
+    const hint = document.getElementById("focus-hint");
+    const logBody = document.querySelector("#log tbody");
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+    const url = "{% url 'products:scan_submit' %}";
+    let lastCode = "";
+    let lastTime = 0;
+
+    function direction() {
+        return document.querySelector("input[name=direction]:checked").value;
+    }
+
+    function show(kind, text) {
+        const colors = {
+            ok: ["#d1e7dd", "#0f5132"],
+            warn: ["#fff3cd", "#664d03"],
+            error: ["#f8d7da", "#842029"],
+        };
+        result.style.display = "block";
+        result.style.background = colors[kind][0];
+        result.style.color = colors[kind][1];
+        result.textContent = text;
+    }
+
+    function addLog(time, sku, name, change, stock, note) {
+        const tr = document.createElement("tr");
+        tr.style.borderBottom = "1px solid var(--line)";
+        [time, sku, name, change, stock, note].forEach(function (value) {
+            const td = document.createElement("td");
+            td.style.padding = "8px";
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+        logBody.prepend(tr);
+        while (logBody.children.length > 15) {
+            logBody.removeChild(logBody.lastChild);
+        }
+    }
+
+    async function send(code) {
+        const body = new URLSearchParams({
+            sku: code, quantity: qty.value || "1", direction: direction(),
+        });
+        const time = new Date().toLocaleTimeString("vi-VN");
+        try {
+            const res = await fetch(url, {
+                method: "POST",
+                headers: { "X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest" },
+                body: body,
+                credentials: "same-origin",
+            });
+            let data;
+            try {
+                data = await res.json();
+            } catch (e) {
+                show("error", "Phiên đăng nhập có thể đã hết hạn, hãy tải lại trang.");
+                return;
+            }
+            if (data.status === "ok") {
+                const sign = data.change > 0 ? "+" : "";
+                show("ok", data.product.name + ": " + sign + data.change +
+                    ", tồn kho hiện tại " + data.product.stock +
+                    (data.product.low ? " (CẢNH BÁO: tồn thấp)" : ""));
+                addLog(time, data.product.sku, data.product.name, sign + data.change, data.product.stock, "");
+            } else {
+                show(data.code === "duplicate" ? "warn" : "error", data.message);
+                addLog(time, code, "", "", "", data.message);
+            }
+        } catch (err) {
+            show("error", "Không kết nối được máy chủ.");
+        }
+        input.focus();
+    }
+
+    input.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        const code = input.value.trim();
+        input.value = "";
+        if (!code) return;
+
+        // Module quét liên tục: bỏ qua cùng một mã trong 3 giây
+        const now = Date.now();
+        if (code === lastCode && now - lastTime < 3000) {
+            lastTime = now;
+            show("warn", "Bỏ qua quét trùng: " + code);
+            return;
+        }
+        lastCode = code;
+        lastTime = now;
+        send(code);
+    });
+
+    input.addEventListener("blur", function () { hint.style.display = "block"; });
+    input.addEventListener("focus", function () { hint.style.display = "none"; });
+    document.querySelectorAll("input[name=direction]").forEach(function (r) {
+        r.addEventListener("change", function () { input.focus(); });
+    });
+    document.addEventListener("click", function (e) {
+        if (["INPUT", "SELECT", "BUTTON", "A", "LABEL"].indexOf(e.target.tagName) === -1) {
+            input.focus();
+        }
+    });
+    input.focus();
+})();
+</script>
+{% endblock %}

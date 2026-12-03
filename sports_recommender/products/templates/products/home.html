@@ -1,0 +1,125 @@
+{% extends "products/base.html" %}
+{% load sport_icons money %}
+{% block title %}Shop Đồ Thể Thao — giày, quần áo, dụng cụ cho mọi môn{% endblock %}
+
+{% block content %}
+
+<!-- ============ 1. BANNER CHÍNH ============ -->
+<section class="home-hero" aria-labelledby="hero-title">
+    <div class="home-hero__copy">
+        <h1 id="hero-title" class="home-hero__title">Chọn đúng đồ cho môn bạn chơi</h1>
+        <p class="home-hero__text">Giày, quần áo và dụng cụ cho cầu lông, tennis, bóng đá, chạy bộ và gym.</p>
+        <div class="home-hero__cta">
+            <a class="btn-primary" href="{% url 'products:product_list' %}">Mua ngay</a>
+            <a class="btn-ghost" href="#danh-muc">Xem theo môn</a>
+        </div>
+    </div>
+    {% if hero_product %}
+    <a class="hero-feature" href="{% url 'products:product_detail' hero_product.id %}" style="--tag-color: var(--c-{{ hero_product.sport }});">
+        <span class="hero-feature__media">
+            {% if hero_product.image_url %}<img src="{{ hero_product.image_url }}" alt="{{ hero_product.name }}">{% else %}{% sport_icon hero_product.sport 120 %}{% endif %}
+        </span>
+        <span class="hero-feature__body">
+            <span class="hero-feature__name">{{ hero_product.name }}</span>
+            <span class="hero-feature__price">{{ hero_product.price|vnd }}</span>
+        </span>
+    </a>
+    {% endif %}
+</section>
+
+<!-- ============ 2. DANH MỤC NỔI BẬT ============ -->
+<section class="home-section" id="danh-muc" aria-labelledby="cat-title">
+    <div class="home-section__head">
+        <h2 id="cat-title" class="section-title">Mua theo môn thể thao</h2>
+    </div>
+    <div class="cat-grid">
+        {% for c in sport_tiles %}
+        <a class="cat-tile" href="{% url 'products:product_list' %}?sport={{ c.code }}" style="--tag-color: var(--c-{{ c.code }});">
+            <span class="cat-tile__media">
+                {% if c.image_url %}<img src="{{ c.image_url }}" alt="" loading="lazy">{% else %}{% sport_icon c.code 72 %}{% endif %}
+            </span>
+            <span class="cat-tile__body">
+                <span class="cat-tile__name">{{ c.name }}</span>
+                <span class="cat-tile__count">{{ c.count }} sản phẩm</span>
+            </span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- ============ 3. SẢN PHẨM NỔI BẬT (bán chạy) ============ -->
+{% if bestsellers %}
+<section class="home-section" aria-labelledby="best-title">
+    <div class="home-section__head">
+        <h2 id="best-title" class="section-title">{% if has_sales %}Bán chạy nhất{% else %}Được quan tâm nhiều{% endif %}</h2>
+        <a class="home-section__more" href="{% url 'products:product_list' %}">Xem tất cả</a>
+    </div>
+    <div class="hrow">
+        {% for p in bestsellers %}{% include "products/_product_card.html" with product=p badge=best_badge %}{% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ============ 4. GỢI Ý AI ============ -->
+{% if ai_recs %}
+<section class="home-section ai-block" aria-labelledby="ai-title">
+    <span class="ai-block__badge">{% if home_personalized %}Gợi ý bởi AI{% else %}Đang được quan tâm{% endif %}</span>
+    <div class="home-section__head">
+        <div>
+            <h2 id="ai-title" class="section-title">{% if home_personalized %}Dành riêng cho bạn{% else %}Có thể bạn sẽ thích{% endif %}</h2>
+            <p class="home-section__hint">
+                {% if home_personalized %}Chọn từ những sản phẩm bạn đã xem, yêu thích và mua.
+                {% elif is_guest %}Xem vài sản phẩm sau khi <a class="ai-block__link" href="{% url 'products:login' %}">đăng nhập</a> để gợi ý sát với bạn hơn.
+                {% else %}Xem hoặc yêu thích vài sản phẩm để gợi ý sát với bạn hơn.{% endif %}
+            </p>
+        </div>
+    </div>
+    <div class="hrow">
+        {% for p in ai_recs %}{% include "products/_product_card.html" with product=p %}{% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ============ 5. ƯU ĐÃI ============ -->
+{% if promos %}
+<section class="home-section promo-stack" aria-label="Ưu đãi">
+    {% for promo in promos %}
+    <div class="promo">
+        <div>
+            <h2 class="promo__title">{{ promo.title }}</h2>
+            <p class="promo__text">{{ promo.text }}</p>
+        </div>
+        <a class="btn-primary" href="{{ promo.url }}">{{ promo.cta }}</a>
+    </div>
+    {% endfor %}
+</section>
+{% endif %}
+
+<!-- ============ 6. SẢN PHẨM MỚI CẬP NHẬT ============ -->
+{% if new_products %}
+<section class="home-section" aria-labelledby="new-title">
+    <div class="home-section__head">
+        <h2 id="new-title" class="section-title">Mới cập nhật</h2>
+        <a class="home-section__more" href="{% url 'products:product_list' %}">Xem tất cả</a>
+    </div>
+    <div class="hrow">
+        {% for p in new_products %}{% include "products/_product_card.html" with product=p badge="Mới" %}{% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ============ 7. THƯƠNG HIỆU ============ -->
+{% if brands %}
+<section class="home-section" aria-labelledby="brand-title">
+    <div class="home-section__head">
+        <h2 id="brand-title" class="section-title">Thương hiệu</h2>
+    </div>
+    <div class="brand-row">
+        {% for b in brands %}
+        <a class="brand-chip" href="{% url 'products:product_list' %}?brand={{ b.brand|urlencode }}">{{ b.brand }}</a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}

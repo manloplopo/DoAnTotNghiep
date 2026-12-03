@@ -1,0 +1,7 @@
+nguon: rating | tong: 3041 | train: 2432 | test: 609
+Trung bình toàn cục (baseline)                     0.8703
+Ngẫu nhiên (baseline)                              1.1380
+BaselineOnly (độ lệch người dùng/sản phẩm)         0.8895
+Item-based KNN (cosine)                            0.8869
+SVD                                                0.9421
+XONG

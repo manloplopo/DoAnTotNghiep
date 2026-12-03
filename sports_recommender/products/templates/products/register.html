@@ -1,0 +1,41 @@
+{% extends "products/base.html" %}
+{% block title %}Đăng ký{% endblock %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 40px auto;">
+    <h1 class="page-title" style="font-size:1.5rem;">Đăng ký tài khoản</h1>
+    <p class="rec-sub">Đăng ký để dùng chung giỏ hàng, lịch sử và đơn hàng trên nhiều thiết bị.</p>
+
+    {% if errors %}
+    <div style="background:#f8d7da; color:#842029; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:0.85rem;">
+        <ul style="margin:0; padding-left:18px;">
+            {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Tên đăng nhập</label>
+            <input type="text" name="username" value="{{ form.username }}" class="search-input" style="width:100%;" required>
+        </div>
+        <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Email</label>
+            <input type="email" name="email" value="{{ form.email }}" class="search-input" style="width:100%;" required>
+        </div>
+        <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Mật khẩu</label>
+            <input type="password" name="password1" class="search-input" style="width:100%;" required>
+        </div>
+        <div style="margin-bottom:18px;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Nhập lại mật khẩu</label>
+            <input type="password" name="password2" class="search-input" style="width:100%;" required>
+        </div>
+        <button type="submit" style="width:100%; background: var(--accent); color: var(--accent-ink); border:none; border-radius:4px; padding:10px; font-weight:700; cursor:pointer;">Đăng ký</button>
+    </form>
+    <p style="font-size:0.85rem; color: var(--text-muted); margin-top:16px;">
+        Đã có tài khoản? <a href="{% url 'products:login' %}" style="color: var(--accent);">Đăng nhập</a>
+    </p>
+</div>
+{% endblock %}

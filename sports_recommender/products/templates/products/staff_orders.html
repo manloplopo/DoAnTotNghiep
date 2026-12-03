@@ -1,0 +1,64 @@
+{% extends "products/base.html" %}
+{% block title %}Quản lý đơn hàng{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Quản lý đơn hàng</h1>
+
+<div class="filters">
+    {% for value, label, count in status_tabs %}
+    <a href="?status={{ value }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+       class="filter-pill {% if status == value %}active{% endif %}">{{ label }} ({{ count }})</a>
+    {% endfor %}
+</div>
+
+<form method="get" style="display:flex; gap:8px; margin:12px 0;">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo mã đơn, tên, SĐT, tài khoản..." class="search-input" style="flex:1; min-width:200px;">
+    <button type="submit">Tìm</button>
+</form>
+
+<div style="overflow-x:auto;">
+<table style="width:100%; border-collapse: collapse;">
+    <thead>
+        <tr style="border-bottom: 2px solid var(--line); text-align:left;">
+            <th style="padding:10px 8px;">Mã đơn</th>
+            <th style="padding:10px 8px;">Ngày đặt</th>
+            <th style="padding:10px 8px;">Khách hàng</th>
+            <th style="padding:10px 8px;">SĐT</th>
+            <th style="padding:10px 8px;">Tổng tiền</th>
+            <th style="padding:10px 8px;">Trạng thái</th>
+            <th style="padding:10px 8px;">Thanh toán</th>
+            <th style="padding:10px 8px;"></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in page_obj %}
+        <tr style="border-bottom: 1px solid var(--line);">
+            <td style="padding:10px 8px;"><strong>#{{ order.id }}</strong></td>
+            <td style="padding:10px 8px;">{{ order.created_at|date:"d/m/Y H:i" }}</td>
+            <td style="padding:10px 8px;">{{ order.customer_name }}<div style="font-size:0.8rem; color:var(--text-muted);">{{ order.user.username }}</div></td>
+            <td style="padding:10px 8px;">{{ order.phone }}</td>
+            <td style="padding:10px 8px; font-weight:700;">{{ order.total_amount|floatformat:0 }} đ</td>
+            <td style="padding:10px 8px;">{{ order.get_status_display }}</td>
+            <td style="padding:10px 8px;">{{ order.get_payment_method_display }}<div style="font-size:0.8rem; color:var(--text-muted);">{{ order.get_payment_status_display }}</div></td>
+            <td style="padding:10px 8px;"><a href="{% url 'products:staff_order_detail' order.id %}">Xử lý</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8"><p class="empty-note">Không có đơn hàng nào.</p></td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="pagination">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">&laquo; Trước</a>
+    {% endif %}
+    <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Sau &raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

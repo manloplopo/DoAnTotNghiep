@@ -1,0 +1,81 @@
+{% extends "products/base.html" %}
+{% block title %}Đơn hàng #{{ order.id }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'products:my_orders' %}" class="back-link">← Danh sách đơn hàng</a>
+<h1 class="page-title">Đơn hàng #{{ order.id }}</h1>
+
+<p style="margin: 8px 0;">
+    Trạng thái: <strong>{{ order.get_status_display }}</strong> |
+    Ngày đặt: {{ order.created_at|date:"d/m/Y H:i" }} |
+    Thanh toán: {{ order.get_payment_method_display }} — <strong>{{ order.get_payment_status_display }}</strong>
+</p>
+<p style="margin: 8px 0;">
+    Người nhận: <strong>{{ order.customer_name }}</strong>, {{ order.phone }}<br>
+    Địa chỉ: {{ order.shipping_address }}
+</p>
+
+<div style="overflow-x:auto;">
+<table style="width:100%; border-collapse: collapse; margin-top:12px;">
+    <thead>
+        <tr style="border-bottom: 2px solid var(--line); text-align:left;">
+            <th style="padding:10px 8px;">Sản phẩm</th>
+            <th style="padding:10px 8px;">Size</th>
+            <th style="padding:10px 8px;">Đơn giá</th>
+            <th style="padding:10px 8px;">Số lượng</th>
+            <th style="padding:10px 8px;">Thành tiền</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in order.items.all %}
+        <tr style="border-bottom: 1px solid var(--line);">
+            <td style="padding:10px 8px;">
+                <a href="{% url 'products:product_detail' item.product.id %}">{{ item.product.name }}</a>
+            </td>
+            <td style="padding:10px 8px;">{{ item.size|default:"—" }}</td>
+            <td style="padding:10px 8px;">{{ item.price|floatformat:0 }} đ</td>
+            <td style="padding:10px 8px;">{{ item.quantity }}</td>
+            <td style="padding:10px 8px; font-weight:700;">{% widthratio item.price 1 item.quantity %} đ</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<p style="text-align:right; font-size:1.15rem; margin-top:14px;">
+    Tổng tiền: <strong style="color: var(--accent, #e63946);">{{ order.total_amount|floatformat:0 }} đ</strong>
+</p>
+
+{% if transfer %}
+<div style="border:1px solid var(--line, #ddd); border-radius:8px; padding:16px; margin:16px 0; display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start;">
+    <img src="{{ transfer.qr_url }}" alt="Mã QR chuyển khoản" style="width:220px; max-width:100%;">
+    <div style="flex:1; min-width:220px;">
+        <h3 style="margin-top:0;">Chuyển khoản để hoàn tất đơn hàng</h3>
+        <p style="margin:6px 0;">
+            Ngân hàng: <strong>{{ transfer.bank }}</strong><br>
+            Số tài khoản: <strong>{{ transfer.account_no }}</strong><br>
+            Chủ tài khoản: <strong>{{ transfer.account_name }}</strong><br>
+            Số tiền: <strong>{{ order.total_amount|floatformat:0 }} đ</strong><br>
+            Nội dung chuyển khoản: <strong>{{ transfer.code }}</strong>
+        </p>
+        <p style="font-size:0.85rem; color: var(--text-muted);">
+            Vui lòng giữ nguyên nội dung chuyển khoản. Đơn được giữ đến {{ transfer.deadline|date:"H:i d/m/Y" }};
+            quá hạn mà chưa thanh toán, đơn sẽ tự hủy. Cửa hàng sẽ xác nhận sau khi nhận được tiền.
+        </p>
+    </div>
+</div>
+{% elif order.payment_status == "refund_due" %}
+<p style="background:#fff3cd; color:#664d03; border-radius:6px; padding:10px 14px;">
+    Đơn đã hủy sau khi thanh toán. Cửa hàng sẽ hoàn tiền cho bạn.
+</p>
+{% endif %}
+
+{% if order.status == "pending" %}
+<form method="post" action="{% url 'products:cancel_order' order.id %}" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');">
+    {% csrf_token %}
+    <button type="submit" style="background:#dc3545; color:white; border:none; border-radius:6px; padding:10px 18px; font-weight:700; cursor:pointer;">
+        Hủy đơn hàng
+    </button>
+</form>
+{% endif %}
+{% endblock %}

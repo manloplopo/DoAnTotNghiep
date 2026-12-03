@@ -1,0 +1,10 @@
+Django>=5.2,<6.0
+scikit-learn>=1.4,<2.0
+pandas>=2.0,<3.0
+mssql-django>=1.8
+pyodbc>=5.0
+openpyxl>=3.1
+whitenoise>=6.5
+waitress>=3.0
+segno>=1.6
+requests>=2.31

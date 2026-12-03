@@ -1,0 +1,6 @@
+﻿model,rmse_mean,rmse_std,runs,source
+Trung bình toàn cục (baseline),0.8633,0.045,5,rating
+Ngẫu nhiên (baseline),1.1137,0.0205,5,rating
+BaselineOnly (độ lệch người dùng/sản phẩm),0.8732,0.0446,5,rating
+Item-based KNN (cosine),0.8691,0.0471,5,rating
+SVD,0.8823,0.0444,5,rating

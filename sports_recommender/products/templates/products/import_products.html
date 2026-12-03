@@ -1,0 +1,91 @@
+{% extends "products/base.html" %}
+{% block title %}Nhập sản phẩm từ file{% endblock %}
+
+{% block content %}
+<a href="{% url 'products:reports' %}" class="back-link">← Báo cáo và nhập/xuất dữ liệu</a>
+<h1 class="page-title">Nhập sản phẩm từ file</h1>
+
+<p style="margin:8px 0;">
+    Tải file mẫu:
+    <a href="{% url 'products:import_template' %}?format=xlsx">Excel (.xlsx)</a> |
+    <a href="{% url 'products:import_template' %}?format=csv">CSV</a>
+    (xóa dòng ví dụ trước khi nhập)
+</p>
+
+{% if file_error %}
+<div style="background:#f8d7da; color:#842029; border-radius:6px; padding:10px 14px; margin:12px 0;">{{ file_error }}</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" style="margin:14px 0;">
+    {% csrf_token %}
+    <input type="file" name="file" accept=".csv,.xlsx" required>
+    <label style="display:block; margin:10px 0; font-size:0.9rem;">
+        <input type="checkbox" name="dry_run" checked> Chỉ kiểm tra, chưa ghi vào cơ sở dữ liệu
+    </label>
+    <button type="submit" style="padding:10px 18px; font-weight:700; cursor:pointer;">Tải lên</button>
+</form>
+
+{% if report %}
+<div style="background: var(--surface-alt, #f8f9fa); border:1px solid var(--line, #ddd); border-radius:8px; padding:16px; margin:16px 0;">
+    <h3 style="margin-top:0;">
+        {% if report.dry_run %}Kết quả kiểm tra (chưa ghi dữ liệu){% else %}Kết quả nhập{% endif %}
+        : {{ report.filename }}
+    </h3>
+    <p style="margin:4px 0;">Tổng số dòng dữ liệu: <strong>{{ report.total }}</strong></p>
+    <p style="margin:4px 0; color:#198754;">Dòng hợp lệ: <strong>{{ report.valid }}</strong></p>
+    <p style="margin:4px 0; color:#dc3545;">Dòng lỗi: <strong>{{ report.error_count }}</strong></p>
+    {% if not report.dry_run %}
+    <p style="margin:8px 0 0;">Đã thêm mới <strong>{{ report.created }}</strong> sản phẩm, cập nhật <strong>{{ report.updated }}</strong> sản phẩm. Các dòng lỗi không được ghi.</p>
+    {% elif report.valid %}
+    <p style="margin:8px 0 0;">Bỏ chọn "Chỉ kiểm tra" rồi tải lại file để ghi các dòng hợp lệ.</p>
+    {% endif %}
+</div>
+
+{% if report.errors %}
+<h3>Các dòng bị lỗi</h3>
+<div style="overflow-x:auto;">
+<table style="width:100%; border-collapse: collapse;">
+    <thead>
+        <tr style="border-bottom:2px solid var(--line); text-align:left;">
+            <th style="padding:8px;">Dòng</th>
+            <th style="padding:8px;">Tên sản phẩm</th>
+            <th style="padding:8px;">Lỗi</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for e in report.errors %}
+        <tr style="border-bottom:1px solid var(--line); vertical-align:top;">
+            <td style="padding:8px;"><strong>{{ e.row }}</strong></td>
+            <td style="padding:8px;">{{ e.name }}</td>
+            <td style="padding:8px; color:#842029;">{% for m in e.messages %}{{ m }}<br>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+<p style="font-size:0.85rem; color:var(--text-muted);">Số dòng tính theo file (dòng 1 là tiêu đề).</p>
+{% endif %}
+{% endif %}
+
+<h3 style="margin-top:28px;">Hướng dẫn các cột</h3>
+<div style="overflow-x:auto;">
+<table style="width:100%; border-collapse: collapse; font-size:0.9rem;">
+    <thead>
+        <tr style="border-bottom:2px solid var(--line); text-align:left;">
+            <th style="padding:8px;">Cột</th>
+            <th style="padding:8px;">Yêu cầu</th>
+            <th style="padding:8px;">Mô tả</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for col, need, desc in column_help %}
+        <tr style="border-bottom:1px solid var(--line);">
+            <td style="padding:8px;"><code>{{ col }}</code></td>
+            <td style="padding:8px;">{{ need }}</td>
+            <td style="padding:8px;">{{ desc }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

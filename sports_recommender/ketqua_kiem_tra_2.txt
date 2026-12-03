@@ -1,0 +1,147 @@
+KIỂM TRA SAO LƯU / KHÔI PHỤC / ĐỒNG BỘ (bản 2)   (23/11/2026 19:29:10)
+==============================================================================
+
+A. Cơ sở dữ liệu
+----------------
+[THÔNG TIN] Các CSDL cấu hình: default/local = sqlite; online = postgresql
+[THÔNG TIN] Các alias default, local cùng trỏ MỘT CSDL: so khớp giữa chúng là vô nghĩa, chỉ có ý nghĩa khi so với CSDL khác
+[CẢNH BÁO] Không có CSDL nào trong settings dùng SQL Server
+             Bạn nói đã chuyển sang SQL Server 2025: nếu settings chọn CSDL bằng biến môi trường thì
+             hãy đặt biến đó (ví dụ trong CMD: set TÊN_BIẾN=giá_trị) rồi chạy lại lệnh này.
+[THÔNG TIN] [default/local] sqlite  (ENGINE=django.db.backends.sqlite3)
+             Tên CSDL: D:\download\Đồ án tốt nghiệp\sports_recommender\sports_recommender\db.sqlite3   Máy chủ: (cục bộ)
+[ĐẠT]      [default/local] Kết nối được
+[ĐẠT]      [default/local] Mọi migration đã được áp dụng
+[CẢNH BÁO] [default/local] KHÔNG hỗ trợ select_for_update: cơ chế chống đặt trùng (mục 2.5.5) không có tác dụng ở CSDL này
+[THÔNG TIN] [online] postgresql  (ENGINE=django.db.backends.postgresql)
+             Tên CSDL: sports_recommender_db   Máy chủ: localhost
+[ĐẠT]      [online] Kết nối được
+[ĐẠT]      [online] Mọi migration đã được áp dụng
+[ĐẠT]      [online] Hỗ trợ select_for_update (khóa dòng khi nhiều người đặt hàng cùng lúc)
+
+B. Đồng bộ dữ liệu
+------------------
+[ĐẠT]      Product, Order, UserProfile, Category đều có updated_at (căn cứ 'bản mới nhất thắng')
+[ĐẠT]      Có lệnh đồng bộ: repair_sync_duplicates, sync_data
+[ĐẠT]      Nội dung lệnh 'repair_sync_duplicates' (kèm các module nó import)
+             có dùng updated_at để so sánh
+             có dùng transaction
+             có dùng gói JSON/serializer
+             có ghi nhật ký
+             đã quét: repair_sync_duplicates.py, backup_data.py, models.py
+[ĐẠT]      Nội dung lệnh 'sync_data' (kèm các module nó import)
+             có dùng updated_at để so sánh
+             có dùng transaction
+             không dùng gói JSON/serializer
+             có ghi nhật ký
+             đã quét: sync_data.py, sync.py, models.py
+[ĐẠT]      settings có 2 CSDL khác nhau: default/local, online
+[ĐẠT]      Nhật ký đồng bộ: sync.log
+             Cập nhật lần cuối: 23/11/2026 19:27 (cách đây 0.0 giờ)
+             2026-11-23 09:42:06 | OK | Kéo về (trực tuyến -> cục bộ) | 0 thay đổi | 0 cảnh báo | Danh mục: +0/~0; Tài khoản: +0/~0; Hồ sơ người dùng: +0/~0; Sản phẩm: +0/~0; Nhật ký kho (và tồn kho): +0/~0; Đơn hàng: +0/~0; Hành vi người dùng...
+             2026-11-23 19:27:07 | OK | Đẩy lên (cục bộ -> trực tuyến) | 0 thay đổi | 0 cảnh báo | Danh mục: +0/~0; Tài khoản: +0/~0; Hồ sơ người dùng: +0/~0; Sản phẩm: +0/~0; Nhật ký kho (và tồn kho): +0/~0; Đơn hàng: +0/~0; Hành vi người dùn...
+             2026-11-23 19:27:07 | OK | Kéo về (trực tuyến -> cục bộ) | 0 thay đổi | 0 cảnh báo | Danh mục: +0/~0; Tài khoản: +0/~0; Hồ sơ người dùng: +0/~0; Sản phẩm: +0/~0; Nhật ký kho (và tồn kho): +0/~0; Đơn hàng: +0/~0; Hành vi người dùng...
+[CẢNH BÁO] So khớp 'default/local' với 'online': CHƯA khớp ở Product, UserInteraction, StockMovement ('online' đang cũ hơn)
+             Product      default/local: 215 bản ghi, mới nhất 21/11 16:36:12 | online: 214 bản ghi, mới nhất 20/11 19:30:31   <-- KHÁC
+             Order        default/local: 1 bản ghi, mới nhất 28/10 21:07:35 | online: 1 bản ghi, mới nhất 28/10 21:07:35
+             UserProfile  default/local: 90 bản ghi, mới nhất 16/11 13:42:53 | online: 90 bản ghi, mới nhất 16/11 13:42:53
+             Category     default/local: 4 bản ghi, mới nhất 01/11 21:41:32 | online: 4 bản ghi, mới nhất 01/11 21:41:32
+             UserInteraction default/local: 11496 bản ghi | online: 11489 bản ghi   <-- KHÁC
+             StockMovement   default/local: 31 bản ghi | online: 28 bản ghi   <-- KHÁC
+             OrderDetail     default/local: 1 bản ghi | online: 1 bản ghi
+             CartItem        default/local: 2 bản ghi | online: 0 bản ghi   (giỏ hàng: chỉ tham khảo)
+             → chạy lệnh đồng bộ của bạn rồi chạy lại check_ops; nếu vẫn lệch, xem nhật ký đồng bộ
+
+C. Sao lưu và khôi phục
+-----------------------
+[ĐẠT]      Lệnh sao lưu: backup_data
+[ĐẠT]      Lệnh khôi phục: restore_data
+[CẢNH BÁO] Bản sao lưu mới nhất của CSDL 'default/local': backup_2026-11-20_20-00-04.json
+             Thời điểm: 20/11/2026 20:00 (cách đây 71.5 giờ)
+             Dung lượng: 2.59 MB
+             Ngưỡng 'còn mới': 26 giờ
+             → quá hạn: lịch sao lưu có thể KHÔNG chạy đều
+             Khoảng cách giữa các bản gần đây (giờ): 13, 96, 0
+[CẢNH BÁO] Bản sao lưu mới nhất của CSDL 'online': backup_2026-11-21_11-23-48.json
+             Thời điểm: 21/11/2026 11:23 (cách đây 56.1 giờ)
+             Dung lượng: 2.62 MB
+             Ngưỡng 'còn mới': 26 giờ
+             → quá hạn: lịch sao lưu có thể KHÔNG chạy đều
+             Khoảng cách giữa các bản gần đây (giờ): 16
+[THÔNG TIN] Đang giữ 6 bản (đối chiếu giới hạn số bản giữ lại ở mục 2.9)
+[CẢNH BÁO] Thư mục sao lưu nằm TRONG nơi chứa dữ liệu đang chạy: D:\download\Đồ án tốt nghiệp\sports_recommender\sports_recommender
+             Mục 2.9 yêu cầu lưu tách biệt: nên đặt sang ổ đĩa/thư mục khác (đặt BACKUP_DIR trong settings).
+[ĐẠT]      Nhật ký sao lưu: backup.log
+             Cập nhật: 21/11/2026 11:23 (cách đây 56.1 giờ)
+             2026-11-20 20:00:05 | OK | sao lưu local | backup_2026-11-20_20-00-04.json | 11925 bản ghi | 2647 KB | xóa 0 bản cũ | Tài khoản: 90; Hồ sơ người dùng: 90; Danh mục: 4; Sản phẩm: 214; Hành vi người dùng: 11495; Giỏ hàng: 2; Đơn hàn...
+             2026-11-20 20:03:48 | CHẠY THỬ | khôi phục local | backup_2026-11-20_20-00-04.json | 11925 bản ghi | thêm lại 0, ghi đè 11925
+             2026-11-21 11:23:49 | OK | sao lưu online | backup_2026-11-21_11-23-48.json | 11917 bản ghi | 2678 KB | xóa 0 bản cũ | Tài khoản: 90; Hồ sơ người dùng: 90; Danh mục: 4; Sản phẩm: 214; Hành vi người dùng: 11489; Giỏ hàng: 0; Đơn hà...
+[ĐẠT]      Có 8 lịch tự động liên quan sao lưu
+             SportsBackupOnline: trạng thái Ready, chạy lần cuối 2026-11-23 08:58:07, kết quả 2147946720 (KIỂM TRA LẠI)
+             chạy: powershell -WindowStyle Hidden -ExecutionPolicy Bypass -File D:\backup\run.ps1 -Task backup-online
+             SportsRecommender-Backup: trạng thái Ready, chạy lần cuối 2026-11-23 08:58:07, kết quả 2147946720 (KIỂM TRA LẠI)
+             chạy: D:\download\Đồ án tốt nghiệp\sports_recommender\sports_recommender\run_backup.bat 
+             SportsSync: trạng thái Ready, chạy lần cuối 2026-11-23 19:27:01, kết quả 0 (thành công)
+             chạy: powershell -WindowStyle Hidden -ExecutionPolicy Bypass -File D:\backup\run.ps1 -Task sync
+             MareBackup: trạng thái Ready, chạy lần cuối 1999-11-30 00:00:00, kết quả 267011 (KIỂM TRA LẠI)
+             chạy: %windir%\system32\compattelrunner.exe -m:aeinv.dll -f:UpdateSoftwareInventoryW invsvc;%windir%\system32\compattelrunner.exe -m:appraiser.dll -f:DoScheduledTelem
+             Backup: trạng thái Ready, chạy lần cuối 2026-11-21 14:32:06, kết quả 2147943467 (KIỂM TRA LẠI)
+             chạy:  
+             BackupNonMaintenance: trạng thái Ready, chạy lần cuối 2026-11-15 19:00:09, kết quả 0 (thành công)
+             chạy:  
+             Backup: trạng thái Ready, chạy lần cuối 2026-11-23 08:58:07, kết quả 0 (thành công)
+             chạy:  
+             RegIdleBackup: trạng thái Ready, chạy lần cuối 2026-11-15 21:02:15, kết quả 0 (thành công)
+             chạy:  
+[ĐẠT]      Nội dung backup_2026-11-20_20-00-04.json (CSDL 'default/local'): 11925 bản ghi / 9 bảng
+             auth.user: 90
+             products.cartitem: 2
+             products.category: 4
+             products.order: 1
+             products.orderdetail: 1
+             products.product: 214
+             products.stockmovement: 28
+             products.userinteraction: 11495
+             products.userprofile: 90
+[ĐẠT]      Mọi bảng quan trọng theo mục 2.9 đều có trong file (hoặc đang rỗng)
+[ĐẠT]      Thứ tự nạp: người dùng và sản phẩm đứng trước tương tác và đơn hàng
+[THÔNG TIN] So với CSDL 'default/local' hiện tại (chênh lệch là bình thường nếu có thao tác sau lúc sao lưu)
+             products.product: sao lưu 214 | hiện tại 215
+             products.stockmovement: sao lưu 28 | hiện tại 31
+             products.userinteraction: sao lưu 11495 | hiện tại 11496
+[ĐẠT]      Khôi phục thử backup_2026-11-20_20-00-04.json THÀNH CÔNG vào CSDL tạm: 11925 bản ghi khớp 100% với file
+             CSDL thật không bị thay đổi
+[ĐẠT]      Nội dung backup_2026-11-21_11-23-48.json (CSDL 'online'): 11917 bản ghi / 8 bảng
+             auth.user: 90
+             products.category: 4
+             products.order: 1
+             products.orderdetail: 1
+             products.product: 214
+             products.stockmovement: 28
+             products.userinteraction: 11489
+             products.userprofile: 90
+[ĐẠT]      Mọi bảng quan trọng theo mục 2.9 đều có trong file (hoặc đang rỗng)
+             Bảng đang rỗng nên không có trong file: products.cartitem
+[ĐẠT]      Thứ tự nạp: người dùng và sản phẩm đứng trước tương tác và đơn hàng
+[THÔNG TIN] So với CSDL 'online' hiện tại (chênh lệch là bình thường nếu có thao tác sau lúc sao lưu)
+             Số bản ghi đang khớp hoàn toàn
+[ĐẠT]      Khôi phục thử backup_2026-11-21_11-23-48.json THÀNH CÔNG vào CSDL tạm: 11917 bản ghi khớp 100% với file
+             CSDL thật không bị thay đổi
+
+D. Kết luận (suy luận tự động từ dấu vết, chỉ mang tính tham khảo)
+------------------------------------------------------------------
+[CẢNH BÁO] Sao lưu: có nhưng CHƯA đủ (xem chi tiết)
+             có lệnh sao lưu: có
+             mọi CSDL đều có bản sao lưu còn mới: chưa thấy
+             có lịch chạy tự động: có
+[ĐẠT]      Khôi phục đã áp dụng và đã chứng minh được
+             có lệnh khôi phục: có
+             khôi phục thử thành công (cần --deep): có
+[CẢNH BÁO] Đồng bộ: có nhưng CHƯA đủ (xem chi tiết)
+             có lệnh đồng bộ: có
+             có quy tắc 'bản mới nhất thắng' (updated_at): có
+             có từ 2 CSDL khác nhau: có
+             dữ liệu giữa các CSDL đang khớp: CHƯA
+
+==============================================================================
+Tổng: 24 đạt, 8 cảnh báo, 0 không đạt, 7 thông tin

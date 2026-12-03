@@ -1,0 +1,99 @@
+{% extends "products/base.html" %}
+{% block title %}Gợi ý nhập hàng{% endblock %}
+
+{% block content %}
+<style>
+  .ins .tile{border-left:6px solid var(--c)}
+  .ins .tile .num{font-size:2rem;font-weight:700;line-height:1}
+  .ins .item{border-left:6px solid var(--c)}
+  .ins .msg{font-size:1.05rem}
+  .ins .st-urgent{--c:#dc3545}.ins .st-soon{--c:#fd7e14}
+  .ins .st-slow{--c:#b58900}.ins .st-hot{--c:#198754}
+</style>
+
+<section class="ins container py-4" style="max-width:980px" aria-labelledby="ins-title">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 id="ins-title" class="h3 mb-1">Gợi ý nhập hàng</h1>
+      <p class="text-muted small mb-0">
+        Hệ thống tự tính từ lượt xem, đơn mua và nhập/xuất kho.
+        Cập nhật lúc <span id="updated">…</span>, tự làm mới mỗi phút.
+      </p>
+    </div>
+    <a class="btn btn-success" href="{% url 'products:insights_export' %}">Tải danh sách cần nhập (Excel)</a>
+  </div>
+
+  <div class="row g-3 mb-4" id="tiles"></div>
+
+  <h2 class="h5 mb-2">Cần bạn chú ý</h2>
+  <div id="items" class="vstack gap-2" aria-live="polite"></div>
+
+  <div class="row g-3 mt-3">
+    <div class="col-md-6"><div class="card"><div class="card-body">
+      <h2 class="h6">Được xem nhiều nhất</h2><ol class="mb-0" id="topViewed"></ol></div></div></div>
+    <div class="col-md-6"><div class="card"><div class="card-body">
+      <h2 class="h6">Bán nhiều nhất</h2><ol class="mb-0" id="topSold"></ol></div></div></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var DATA_URL = "{% url 'products:insights_data' %}";
+  var TILES = [["urgent","Cần nhập gấp"],["soon","Nên nhập sớm"],["slow","Hàng tồn lâu"],["hot","Đang bán chạy"]];
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;   // textContent: không chèn HTML, an toàn
+    return e;
+  }
+
+  function render(d) {
+    document.getElementById("updated").textContent = d.updated;
+
+    var tiles = document.getElementById("tiles");
+    tiles.replaceChildren();
+    TILES.forEach(function (t) {
+      var col = el("div", "col-6 col-md-3"), card = el("div", "card tile st-" + t[0]), body = el("div", "card-body");
+      body.append(el("div", "num", String(d.summary[t[0]])), el("div", "text-muted", t[1]));
+      card.append(body); col.append(card); tiles.append(col);
+    });
+
+    var box = document.getElementById("items");
+    box.replaceChildren();
+    if (!d.items.length) box.append(el("div", "alert alert-success mb-0", "Hiện chưa có sản phẩm nào cần chú ý. Kho đang ổn."));
+    d.items.forEach(function (it) {
+      var card = el("div", "card item st-" + it.status);
+      var body = el("div", "card-body d-flex flex-wrap justify-content-between gap-2");
+      var left = el("div");
+      left.append(
+        el("div", "fw-semibold", it.name),
+        el("div", "text-muted small", [it.sport, it.sku && ("Mã " + it.sku)].filter(Boolean).join(" • ")),
+        el("div", "msg mt-1", it.message));
+      var right = el("div", "text-end");
+      right.append(el("span", "badge text-bg-dark", it.label), el("div", "small text-muted mt-1", "Tồn: " + it.stock));
+      if (it.status === "urgent" || it.status === "soon") right.append(el("div", "fw-bold", "Nhập thêm ~" + it.suggest_qty));
+      body.append(left, right); card.append(body); box.append(card);
+    });
+
+    [["topViewed", d.top_viewed, "lượt xem"], ["topSold", d.top_sold, "đã bán"]].forEach(function (x) {
+      var ol = document.getElementById(x[0]);
+      ol.replaceChildren();
+      if (!x[1].length) ol.append(el("li", "text-muted", "Chưa có dữ liệu"));
+      x[1].forEach(function (r) { ol.append(el("li", "", r.name + ": " + r.value + " " + x[2])); });
+    });
+  }
+
+  function load() {
+    fetch(DATA_URL, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(render)
+      .catch(function () { document.getElementById("updated").textContent = "chưa lấy được dữ liệu, sẽ thử lại"; });
+  }
+  load();
+  setInterval(load, 60000);
+})();
+</script>
+{% endblock %}

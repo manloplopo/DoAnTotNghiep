@@ -1,0 +1,39 @@
+{% extends "products/base.html" %}
+{% block title %}In tem QR sản phẩm{% endblock %}
+
+{% block content %}
+<style>
+@media print {
+    .topbar, .no-print { display: none !important; }
+}
+</style>
+
+<div class="no-print">
+    <a href="{% url 'products:stock_dashboard' %}" class="back-link">← Dashboard tồn kho</a>
+    <h1 class="page-title">In tem QR sản phẩm</h1>
+
+    {% if missing %}
+    <p style="background:#fff3cd; color:#664d03; border-radius:6px; padding:10px 14px;">
+        Có {{ missing }} sản phẩm chưa có mã SKU nên chưa tạo được tem. Hãy gán SKU trong trang quản trị hoặc nhập bằng file.
+    </p>
+    {% endif %}
+
+    <form method="get" style="display:flex; gap:8px; margin:12px 0;">
+        <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo tên hoặc mã SKU..." class="search-input" style="flex:1; min-width:200px;">
+        <button type="submit">Tìm</button>
+        <button type="button" onclick="window.print()">In trang này</button>
+    </form>
+</div>
+
+<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap:14px; margin-top:12px;">
+    {% for p in products %}
+    <div style="border:1px solid #bbb; padding:10px; text-align:center; break-inside:avoid; background:#fff; color:#111;">
+        <img src="{% url 'products:product_qr' p.id %}" alt="QR {{ p.sku }}" style="width:140px; height:140px;">
+        <div style="font-weight:700; font-size:0.95rem;">{{ p.sku }}</div>
+        <div style="font-size:0.75rem;">{{ p.name }}</div>
+    </div>
+    {% empty %}
+    <p class="empty-note">Chưa có sản phẩm nào có mã SKU.</p>
+    {% endfor %}
+</div>
+{% endblock %}

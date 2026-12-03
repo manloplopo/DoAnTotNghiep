@@ -1,0 +1,57 @@
+{% extends "products/base.html" %}
+{% block title %}Tài khoản | Shop thể thao{% endblock %}
+
+{% block content %}
+<section class="catalog" aria-labelledby="acc-title">
+    <h1 id="acc-title" class="page-title-x">Tài khoản của tôi</h1>
+
+    <div class="py-3" style="max-width: 560px;">
+        <h2 class="h5">Thông tin cá nhân</h2>
+        <p class="mb-1">Tên đăng nhập: <strong>{{ account_user.username }}</strong></p>
+        {% if account_user.email %}<p>Email: {{ account_user.email }}</p>{% endif %}
+
+        {% if errors %}
+        <div class="alert alert-danger">
+            {% for e in errors %}<div>{{ e }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="profile">
+            <div class="mb-3">
+                <label class="fbar__label" for="a-name">Họ và tên</label>
+                <input id="a-name" class="field" type="text" name="full_name" value="{{ form.full_name }}">
+            </div>
+            <div class="mb-3">
+                <label class="fbar__label" for="a-phone">Số điện thoại</label>
+                <input id="a-phone" class="field" type="tel" name="phone" value="{{ form.phone }}">
+            </div>
+            <div class="mb-3">
+                <label class="fbar__label" for="a-addr">Địa chỉ nhận hàng</label>
+                <input id="a-addr" class="field" type="text" name="address" value="{{ form.address }}">
+            </div>
+            <button type="submit" class="btn-primary">Lưu thông tin</button>
+        </form>
+
+        {% if pw_form %}
+        <h2 class="h5 mt-5">Đổi mật khẩu</h2>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="password">
+            {% if pw_form.non_field_errors %}
+            <div class="alert alert-danger">{{ pw_form.non_field_errors }}</div>
+            {% endif %}
+            {% for field in pw_form %}
+            <div class="mb-3">
+                <label class="fbar__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn-primary">Đổi mật khẩu</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

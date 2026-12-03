@@ -1,0 +1,62 @@
+{% extends "products/base.html" %}
+{% block title %}Thanh toán{% endblock %}
+
+{% block content %}
+<a href="{% url 'products:my_cart' %}" class="back-link">← Quay lại giỏ hàng</a>
+<h1 class="page-title">Thanh toán</h1>
+
+{% if errors %}
+<div style="background:#f8d7da; color:#842029; border-radius:6px; padding:10px 14px; margin:12px 0;">
+    <ul style="margin:0; padding-left:18px;">
+        {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div style="display:grid; grid-template-columns: 3fr 2fr; gap:24px; margin-top:18px;">
+    <form method="post">
+        {% csrf_token %}
+        <h3 style="margin-top:0;">Thông tin nhận hàng</h3>
+        <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Họ tên người nhận</label>
+            <input type="text" name="customer_name" value="{{ form.customer_name }}" class="search-input" style="width:100%;" required>
+        </div>
+        <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Số điện thoại</label>
+            <input type="text" name="phone" value="{{ form.phone }}" class="search-input" style="width:100%;" required>
+        </div>
+        <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:0.85rem; margin-bottom:4px;">Địa chỉ nhận hàng</label>
+            <textarea name="shipping_address" rows="3" class="search-input" style="width:100%;" required>{{ form.shipping_address }}</textarea>
+        </div>
+
+        <h3>Phương thức thanh toán</h3>
+        {% for value, label in payment_choices %}
+        <label style="display:block; margin-bottom:6px;">
+            <input type="radio" name="payment_method" value="{{ value }}" {% if form.payment_method == value %}checked{% endif %}>
+            {{ label }}
+        </label>
+        {% endfor %}
+        <p style="font-size:0.8rem; color: var(--text-muted);">Nếu chọn chuyển khoản, sau khi đặt hàng bạn sẽ nhận mã QR và nội dung chuyển khoản. Đơn chưa thanh toán sẽ tự hủy khi hết thời hạn giữ đơn; cửa hàng xác nhận khi đã nhận được tiền.</p>
+
+        <button type="submit" style="width:100%; padding:12px; background:#198754; color:white; border:none; border-radius:6px; font-weight:700; cursor:pointer; margin-top:8px;">
+            Xác nhận đặt hàng
+        </button>
+    </form>
+
+    <div style="background: var(--surface-alt, #f8f9fa); border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 20px; align-self:start;">
+        <h3 style="margin-top:0;">Đơn hàng của bạn</h3>
+        {% for item in cart_items %}
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:0.9rem;">
+            <span>{{ item.product.name }}{% if item.size %} ({{ item.size }}){% endif %} × {{ item.quantity }}</span>
+            <strong>{{ item.subtotal|floatformat:0 }} đ</strong>
+        </div>
+        {% endfor %}
+        <hr>
+        <div style="display:flex; justify-content:space-between; font-size:1.1rem;">
+            <span>Tổng tiền:</span>
+            <strong style="color: var(--accent, #e63946);">{{ total_amount|floatformat:0 }} đ</strong>
+        </div>
+    </div>
+</div>
+{% endblock %}

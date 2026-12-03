@@ -1,0 +1,151 @@
+{% extends "products/base.html" %}
+{% block title %}Dashboard tồn kho{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Dashboard tồn kho</h1>
+
+<div id="alert-banner" style="display:none; background:#fff3cd; color:#664d03; border-radius:6px; padding:10px 14px; margin:12px 0; font-weight:600;"></div>
+
+<div style="display:flex; gap:12px; flex-wrap:wrap; margin:12px 0;">
+    <div style="flex:1; min-width:150px; background:var(--surface-alt,#f8f9fa); border:1px solid var(--line,#ddd); border-radius:8px; padding:14px;">
+        <div style="font-size:0.8rem; color:var(--text-muted);">Tổng sản phẩm</div>
+        <div id="c-total" style="font-size:1.6rem; font-weight:800;">0</div>
+    </div>
+    <div style="flex:1; min-width:150px; background:var(--surface-alt,#f8f9fa); border:1px solid var(--line,#ddd); border-radius:8px; padding:14px;">
+        <div style="font-size:0.8rem; color:var(--text-muted);">Tồn thấp</div>
+        <div id="c-low" style="font-size:1.6rem; font-weight:800; color:#b78103;">0</div>
+    </div>
+    <div style="flex:1; min-width:150px; background:var(--surface-alt,#f8f9fa); border:1px solid var(--line,#ddd); border-radius:8px; padding:14px;">
+        <div style="font-size:0.8rem; color:var(--text-muted);">Hết hàng</div>
+        <div id="c-out" style="font-size:1.6rem; font-weight:800; color:#dc3545;">0</div>
+    </div>
+</div>
+
+<p style="margin:8px 0; font-size:0.9rem;">
+    <a href="{% url 'products:scan_page' %}"><strong>Mở trang quét mã</strong></a> |
+    <a href="{% url 'products:qr_sheet' %}">In tem QR</a> |
+    <span id="updated" style="color:var(--text-muted);">Đang tải...</span>
+</p>
+
+<div style="margin:10px 0;">
+    <select id="filter" class="sort-select">
+        <option value="all">Tất cả sản phẩm</option>
+        <option value="out">Chỉ hết hàng</option>
+        <option value="low">Chỉ tồn thấp</option>
+        <option value="ok">Chỉ còn hàng</option>
+    </select>
+</div>
+
+<div style="overflow-x:auto;">
+<table id="products" style="width:100%; border-collapse: collapse;">
+    <thead>
+        <tr style="border-bottom:2px solid var(--line); text-align:left;">
+            <th style="padding:8px;">Mã SKU</th>
+            <th style="padding:8px;">Sản phẩm</th>
+            <th style="padding:8px;">Môn</th>
+            <th style="padding:8px;">Tồn kho</th>
+            <th style="padding:8px;">Ngưỡng</th>
+            <th style="padding:8px;">Tình trạng</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+</div>
+
+<h3 style="margin-top:28px;">Nhập xuất gần đây</h3>
+<div style="overflow-x:auto;">
+<table id="moves" style="width:100%; border-collapse: collapse;">
+    <thead>
+        <tr style="border-bottom:2px solid var(--line); text-align:left;">
+            <th style="padding:8px;">Thời điểm</th>
+            <th style="padding:8px;">Sản phẩm</th>
+            <th style="padding:8px;">Thay đổi</th>
+            <th style="padding:8px;">Lý do</th>
+            <th style="padding:8px;">Người thực hiện</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+</div>
+
+<script>
+(function () {
+    const url = "{% url 'products:stock_data' %}";
+    const stateText = { out: "Hết hàng", low: "Tồn thấp", ok: "Còn hàng" };
+    const stateColor = { out: "#dc3545", low: "#b78103", ok: "#198754" };
+    const filterSelect = document.getElementById("filter");
+    let lastData = null;
+
+    function cell(text, style) {
+        const td = document.createElement("td");
+        td.style.padding = "8px";
+        if (style) Object.assign(td.style, style);
+        td.textContent = text;
+        return td;
+    }
+
+    function row(cells) {
+        const tr = document.createElement("tr");
+        tr.style.borderBottom = "1px solid var(--line)";
+        cells.forEach(function (c) { tr.appendChild(c); });
+        return tr;
+    }
+
+    function render(data) {
+        document.getElementById("c-total").textContent = data.summary.total;
+        document.getElementById("c-low").textContent = data.summary.low;
+        document.getElementById("c-out").textContent = data.summary.out;
+
+        const banner = document.getElementById("alert-banner");
+        const alerts = data.summary.low + data.summary.out;
+        if (alerts > 0) {
+            banner.style.display = "block";
+            banner.textContent = "Cảnh báo: có " + data.summary.out + " sản phẩm hết hàng và " +
+                data.summary.low + " sản phẩm tồn thấp.";
+        } else {
+            banner.style.display = "none";
+        }
+
+        const pBody = document.querySelector("#products tbody");
+        pBody.replaceChildren();
+        const wanted = filterSelect.value;
+        data.products.forEach(function (p) {
+            if (wanted !== "all" && p.state !== wanted) return;
+            pBody.appendChild(row([
+                cell(p.sku || "—"), cell(p.name), cell(p.sport),
+                cell(p.stock, { fontWeight: "700" }), cell(p.threshold),
+                cell(stateText[p.state], { color: stateColor[p.state], fontWeight: "600" }),
+            ]));
+        });
+
+        const mBody = document.querySelector("#moves tbody");
+        mBody.replaceChildren();
+        data.movements.forEach(function (m) {
+            const sign = m.change > 0 ? "+" : "";
+            mBody.appendChild(row([
+                cell(m.time), cell(m.product + (m.sku ? " (" + m.sku + ")" : "")),
+                cell(sign + m.change, { fontWeight: "700", color: m.change > 0 ? "#198754" : "#dc3545" }),
+                cell(m.reason), cell(m.by),
+            ]));
+        });
+    }
+
+    async function load() {
+        const updated = document.getElementById("updated");
+        try {
+            const res = await fetch(url, { credentials: "same-origin" });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            lastData = await res.json();
+            render(lastData);
+            updated.textContent = "Cập nhật lúc " + new Date().toLocaleTimeString("vi-VN") + " (tự làm mới mỗi 5 giây)";
+        } catch (e) {
+            updated.textContent = "Mất kết nối hoặc hết phiên đăng nhập, đang thử lại...";
+        }
+    }
+
+    filterSelect.addEventListener("change", function () { if (lastData) render(lastData); });
+    load();
+    setInterval(load, 5000);
+})();
+</script>
+{% endblock %}

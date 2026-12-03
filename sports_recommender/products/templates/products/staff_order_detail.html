@@ -1,0 +1,93 @@
+{% extends "products/base.html" %}
+{% block title %}Xử lý đơn #{{ order.id }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'products:staff_orders' %}" class="back-link">← Danh sách đơn hàng</a>
+<h1 class="page-title">Đơn hàng #{{ order.id }}</h1>
+
+<p style="margin: 8px 0;">
+    Trạng thái: <strong>{{ order.get_status_display }}</strong> |
+    Ngày đặt: {{ order.created_at|date:"d/m/Y H:i" }} |
+    Thanh toán: {{ order.get_payment_method_display }}
+</p>
+<p style="margin: 8px 0;">
+    Tài khoản: <strong>{{ order.user.username }}</strong><br>
+    Người nhận: <strong>{{ order.customer_name }}</strong>, {{ order.phone }}<br>
+    Địa chỉ: {{ order.shipping_address }}
+</p>
+
+<div style="overflow-x:auto;">
+<table style="width:100%; border-collapse: collapse; margin-top:12px;">
+    <thead>
+        <tr style="border-bottom: 2px solid var(--line); text-align:left;">
+            <th style="padding:10px 8px;">Sản phẩm</th>
+            <th style="padding:10px 8px;">Size</th>
+            <th style="padding:10px 8px;">Đơn giá</th>
+            <th style="padding:10px 8px;">Số lượng</th>
+            <th style="padding:10px 8px;">Thành tiền</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in order.items.all %}
+        <tr style="border-bottom: 1px solid var(--line);">
+            <td style="padding:10px 8px;">{{ item.product.name }}</td>
+            <td style="padding:10px 8px;">{{ item.size|default:"—" }}</td>
+            <td style="padding:10px 8px;">{{ item.price|floatformat:0 }} đ</td>
+            <td style="padding:10px 8px;">{{ item.quantity }}</td>
+            <td style="padding:10px 8px; font-weight:700;">{% widthratio item.price 1 item.quantity %} đ</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<p style="text-align:right; font-size:1.15rem; margin-top:14px;">
+    Tổng tiền: <strong style="color: var(--accent, #e63946);">{{ order.total_amount|floatformat:0 }} đ</strong>
+</p>
+
+<div style="margin-top:16px; padding:12px 14px; border:1px solid var(--line, #ddd); border-radius:8px;">
+    <p style="margin:0 0 8px;">
+        Thanh toán: <strong>{{ order.get_payment_status_display }}</strong>
+        {% if order.paid_at %}(lúc {{ order.paid_at|date:"d/m/Y H:i" }}){% endif %}
+        {% if order.payment_method == "bank" %}<br>Nội dung chuyển khoản cần đối chiếu: <strong>{{ order.payment_code }}</strong>{% endif %}
+    </p>
+    {% if order.payment_method == "bank" and order.payment_status == "unpaid" and order.status != "cancelled" %}
+    <form method="post" action="{% url 'products:staff_payment_update' order.id %}"
+          onsubmit="return confirm('Xác nhận đã nhận đủ {{ order.total_amount|floatformat:0 }} đ cho đơn này?');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="paid">
+        <button type="submit" style="background:#0d6efd; color:white; border:none; border-radius:6px; padding:10px 18px; font-weight:700; cursor:pointer;">
+            Xác nhận đã nhận tiền
+        </button>
+    </form>
+    {% endif %}
+    {% if order.payment_status == "refund_due" %}
+    <form method="post" action="{% url 'products:staff_payment_update' order.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="refunded">
+        <button type="submit" style="background:#6c757d; color:white; border:none; border-radius:6px; padding:10px 18px; font-weight:700; cursor:pointer;">
+            Đã hoàn tiền cho khách
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+{% if next_statuses %}
+<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+    {% for value, label in next_statuses %}
+    <form method="post" action="{% url 'products:staff_order_update' order.id %}"
+          {% if value == 'cancelled' %}onsubmit="return confirm('Hủy đơn và hoàn lại tồn kho?');"{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="status" value="{{ value }}">
+        <button type="submit"
+                style="color:white; border:none; border-radius:6px; padding:10px 18px; font-weight:700; cursor:pointer;
+                       background: {% if value == 'cancelled' %}#dc3545{% else %}#198754{% endif %};">
+            {% if value == 'cancelled' %}Hủy đơn{% else %}Chuyển sang: {{ label }}{% endif %}
+        </button>
+    </form>
+    {% endfor %}
+</div>
+{% else %}
+<p style="color: var(--text-muted);">Đơn đã ở trạng thái cuối, không thể thay đổi.</p>
+{% endif %}
+{% endblock %}

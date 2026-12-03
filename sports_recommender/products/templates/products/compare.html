@@ -1,0 +1,141 @@
+{% extends "products/base.html" %}
+{% block title %}So sánh thuật toán — {{ product.name }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'products:product_detail' product.id %}" class="back-link">← Quay lại {{ product.name }}</a>
+
+<h1 class="page-title">So sánh 3 phương pháp gợi ý</h1>
+<p class="rec-sub">Sản phẩm gốc: <strong>{{ product.name }}</strong> ({{ product.get_sport_display }})</p>
+
+<div class="compare-toolbar">
+    <form method="get" id="product-switch-form">
+        <label for="product-select" style="font-size:0.85rem; color: var(--text-muted);">Chọn sản phẩm khác để so sánh:</label><br>
+        <select name="pid" id="product-select" onchange="window.location.href = '/compare/' + this.value + '/?w={{ w }}'">
+            {% for p in all_products %}
+            <option value="{{ p.id }}" {% if p.id == product.id %}selected{% endif %}>{{ p.name }}</option>
+            {% endfor %}
+        </select>
+    </form>
+
+    <div id="weight-form">
+        <div class="weight-slider-row">
+            <span style="font-size:0.85rem;">Trọng số Hybrid:</span>
+            <!-- Đã bỏ onchange submit form để không reload trang -->
+            <input type="range" name="w" min="0" max="100" value="{{ w_percent }}" id="hybrid-weight-slider">
+            <span id="w-value" style="font-weight:700; color: var(--accent); min-width: 40px;">{{ w_percent }}%</span>
+        </div>
+        <div class="weight-labels">
+            <span>0% CF (thuần CBF)</span>
+            <span>50/50</span>
+            <span>100% CF (thuần CF)</span>
+        </div>
+    </div>
+</div>
+
+<div class="compare-columns">
+    <!-- Cột Content-based -->
+    <div>
+        <div class="compare-col-title">Content-based Filtering</div>
+        <div class="compare-col-sub">Dựa trên đặc trưng sản phẩm</div>
+        {% for item in cbf_results %}
+        <div class="compare-item">
+            <div class="name">{{ item.product.name }}</div>
+            <div class="match-row">
+                <div class="match-bar"><div class="match-bar-fill" style="width: {{ item.score }}%;"></div></div>
+                <span class="match-pct">{{ item.score }}%</span>
+            </div>
+        </div>
+        {% empty %}
+        <p class="empty-note">Không có kết quả.</p>
+        {% endfor %}
+    </div>
+
+    <!-- Cột Collaborative -->
+    <div>
+        <div class="compare-col-title">Collaborative Filtering</div>
+        <div class="compare-col-sub">Dựa trên hành vi người dùng</div>
+        {% for item in cf_results %}
+        <div class="compare-item">
+            <div class="name">{{ item.product.name }}</div>
+            <div class="match-row">
+                <div class="match-bar"><div class="match-bar-fill" style="width: {{ item.score }}%;"></div></div>
+                <span class="match-pct">{{ item.score }}%</span>
+            </div>
+        </div>
+        {% empty %}
+        <p class="empty-note">Chưa đủ dữ liệu tương tác.</p>
+        {% endfor %}
+    </div>
+
+    <!-- Cột Weighted Hybrid (Được cập nhật tự động bằng AJAX) -->
+    <div>
+        <div class="compare-col-title" id="hybrid-title">Weighted Hybrid ({{ w_percent }}% CF)</div>
+        <div class="compare-col-sub">Kết hợp cả hai theo trọng số</div>
+        <div id="hybrid-results-list">
+            {% for item in hybrid_results %}
+            <div class="compare-item">
+                <div class="name">{{ item.product.name }}</div>
+                <div class="match-row">
+                    <div class="match-bar"><div class="match-bar-fill" style="width: {{ item.score }}%;"></div></div>
+                    <span class="match-pct">{{ item.score }}%</span>
+                </div>
+            </div>
+            {% empty %}
+            <p class="empty-note">Không có kết quả.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const slider = document.getElementById("hybrid-weight-slider");
+    const hybridContainer = document.getElementById("hybrid-results-list");
+    const wDisplay = document.getElementById("w-value");
+    const hybridTitle = document.getElementById("hybrid-title");
+
+    if (!slider) return;
+
+    let timeout = null;
+    slider.addEventListener("input", function() {
+        const valPercent = this.value;
+        const valFloat = (valPercent / 100).toFixed(2);
+
+        // Cập nhật số hiển thị ngay lập tức
+        if (wDisplay) wDisplay.innerText = valPercent + "%";
+        if (hybridTitle) hybridTitle.innerText = `Weighted Hybrid (${valPercent}% CF)`;
+
+        // Debounce 100ms để tránh spam request liên tục khi kéo trượt
+        clearTimeout(timeout);
+        timeout = setTimeout(() => {
+            fetch(`{% url 'products:api_compare_hybrid' product.id %}?w=${valFloat}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === "success" && hybridContainer) {
+                        let html = "";
+                        if (data.results.length === 0) {
+                            html = '<p class="empty-note">Không có kết quả.</p>';
+                        } else {
+                            data.results.forEach(item => {
+                                html += `
+                                    <div class="compare-item">
+                                        <div class="name">${item.name}</div>
+                                        <div class="match-row">
+                                            <div class="match-bar">
+                                                <div class="match-bar-fill" style="width: ${item.score}%;"></div>
+                                            </div>
+                                            <span class="match-pct">${item.score}%</span>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                        }
+                        hybridContainer.innerHTML = html;
+                    }
+                })
+                .catch(err => console.error("Lỗi khi tải kết quả Hybrid:", err));
+        }, 100);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "products/base.html" %}
+{% block title %}Quản lý người dùng{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Quản lý người dùng</h1>
+<p class="result-count">Tổng cộng {{ total_users }} tài khoản</p>
+
+<form method="get" style="display:flex; gap:8px; margin:12px 0;">
+    <input type="text" name="q" value="{{ q }}" placeholder="Tìm theo tên đăng nhập hoặc email..." class="search-input" style="flex:1; min-width:200px;">
+    <button type="submit">Tìm</button>
+</form>
+
+<div style="overflow-x:auto;">
+<table style="width:100%; border-collapse: collapse;">
+    <thead>
+        <tr style="border-bottom: 1px solid var(--line); font-size:0.8rem; color: var(--text-muted);">
+            <th style="text-align:left; padding:10px 8px;">Người dùng</th>
+            <th style="text-align:left; padding:10px 8px;">Vai trò</th>
+            <th style="text-align:left; padding:10px 8px;">Trạng thái</th>
+            <th style="text-align:center; padding:10px 8px;">Xem</th>
+            <th style="text-align:center; padding:10px 8px;">Yêu thích</th>
+            <th style="text-align:center; padding:10px 8px;">Giỏ</th>
+            <th style="text-align:center; padding:10px 8px;">Mua</th>
+            <th style="text-align:center; padding:10px 8px;">Đánh giá</th>
+            <th style="text-align:center; padding:10px 8px;">Tổng</th>
+            <th style="text-align:left; padding:10px 8px;">Thao tác</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for u in page_obj %}
+        <tr style="border-bottom: 1px solid var(--line);">
+            <td style="padding:10px 8px;">
+                <strong>{{ u.username }}</strong>
+                <div style="font-size:0.8rem; color:var(--text-muted);">{{ u.email|default:"(chưa có email)" }}</div>
+            </td>
+            <td style="padding:10px 8px;">
+                {% if u.is_superuser %}Quản trị{% else %}{{ u.profile.get_role_display|default:"Khách hàng" }}{% endif %}
+            </td>
+            <td style="padding:10px 8px;">{% if u.is_active %}Hoạt động{% else %}<span style="color:#dc3545;">Đã khóa</span>{% endif %}</td>
+            <td style="text-align:center; padding:10px 8px;">{{ u.view_count }}</td>
+            <td style="text-align:center; padding:10px 8px;">{{ u.favorite_count }}</td>
+            <td style="text-align:center; padding:10px 8px;">{{ u.cart_count }}</td>
+            <td style="text-align:center; padding:10px 8px;">{{ u.purchase_count }}</td>
+            <td style="text-align:center; padding:10px 8px;">{{ u.rating_count }}</td>
+            <td style="text-align:center; padding:10px 8px; font-weight:700;">{{ u.total_interactions }}</td>
+            <td style="padding:10px 8px;">
+                {% if u.is_superuser or u.id == request.user.id %}
+                —
+                {% else %}
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <form method="post" action="{% url 'products:set_user_role' u.id %}" style="display:inline-flex; gap:4px;">
+                        {% csrf_token %}
+                        <select name="role" style="padding:3px;">
+                            {% for value, label in role_choices %}
+                            <option value="{{ value }}" {% if u.profile.role == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" style="padding:3px 8px; cursor:pointer;">Lưu</button>
+                    </form>
+                    <form method="post" action="{% url 'products:toggle_user_active' u.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" style="padding:3px 8px; cursor:pointer;">{% if u.is_active %}Khóa{% else %}Mở khóa{% endif %}</button>
+                    </form>
+                </div>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10"><p class="empty-note">Không tìm thấy tài khoản nào.</p></td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="pagination">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">&laquo; Trước</a>
+    {% endif %}
+    <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Sau &raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "products/base.html" %}
+{% block title %}Đơn hàng của tôi{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Đơn hàng của tôi</h1>
+
+{% if orders %}
+<div style="overflow-x:auto;">
+<table style="width:100%; border-collapse: collapse; margin-top:12px;">
+    <thead>
+        <tr style="border-bottom: 2px solid var(--line); text-align:left;">
+            <th style="padding:10px 8px;">Mã đơn</th>
+            <th style="padding:10px 8px;">Ngày đặt</th>
+            <th style="padding:10px 8px;">Sản phẩm</th>
+            <th style="padding:10px 8px;">Tổng tiền</th>
+            <th style="padding:10px 8px;">Trạng thái</th>
+            <th style="padding:10px 8px;"></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in orders %}
+        <tr style="border-bottom: 1px solid var(--line);">
+            <td style="padding:10px 8px;"><strong>#{{ order.id }}</strong></td>
+            <td style="padding:10px 8px;">{{ order.created_at|date:"d/m/Y H:i" }}</td>
+            <td style="padding:10px 8px;">{{ order.items.count }} dòng</td>
+            <td style="padding:10px 8px; font-weight:700;">{{ order.total_amount|floatformat:0   }} đ</td>
+            <td style="padding:10px 8px;">{{ order.get_status_display }}</td>
+            <td style="padding:10px 8px;"><a href="{% url 'products:order_detail' order.id %}">Xem</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty-note">Bạn chưa có đơn hàng nào.</p>
+{% endif %}
+{% endblock %}

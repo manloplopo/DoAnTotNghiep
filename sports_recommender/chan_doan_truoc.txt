@@ -1,0 +1,31 @@
+CHẨN ĐOÁN ĐỒNG BỘ: 'local' (sqlite) → 'online' (postgresql)
+==============================================================================
+
+[Sản phẩm] 'local': 215 dòng, 215 khóa tự nhiên khác nhau
+
+[Sản phẩm] 'online': 214 dòng, 214 khóa tự nhiên khác nhau
+  Khóa chỉ có ở 'local': 1 | chỉ có ở 'online': 0
+   - chỉ ở 'local': ('sku', 'sp-cl-010')
+
+[Hành vi] 'local': 11496 dòng, chỉ 11490 bộ (người dùng, sản phẩm, hành vi) khác nhau
+
+[Hành vi] 'online': 11489 dòng, chỉ 11489 bộ (người dùng, sản phẩm, hành vi) khác nhau
+  Số dòng ở 'local' mà 'online' còn thiếu (theo cách đếm mới): 7
+  Theo loại hành vi: cart: 7
+   - quangman | ('sku', 'sp-00079') | cart | 21/11 04:36:08  (thiếu 1)
+   - testsosanpham | ('sku', 'sp-00203') | cart | 12/10 15:05:24  (thiếu 1)
+   - testsosanpham | ('sku', 'sp-00203') | cart | 12/10 15:05:23  (thiếu 1)
+   - quangman | ('sku', 'sp-00203') | cart | 12/10 15:04:09  (thiếu 2)
+   - quangman | ('sku', 'sp-00203') | cart | 12/10 15:03:54  (thiếu 1)
+   - quangman | ('sku', 'sp-00203') | cart | 12/10 15:03:53  (thiếu 1)
+
+[Nhật ký kho] 'local': 31 dòng | 'online': 28 dòng | 'online' còn thiếu: 3
+   - ('sku', 'sp-cl-010') | iot_scan | -1 | 21/11 09:36:12 | quangman  (thiếu 1)
+   - ('sku', 'sp-cl-010') | iot_scan | +1 | 21/11 09:36:04 | quangman  (thiếu 1)
+   - ('sku', 'sp-cl-010') | adjust | +10 | 21/11 09:27:58 | quangman  (thiếu 1)
+
+==============================================================================
+NGUYÊN NHÂN KHẢ DĨ / VIỆC CẦN LÀM:
+ 1. 1 sản phẩm ở 'local' chưa có ở 'online': lần đồng bộ tới sẽ tạo
+ 2. 7 dòng hành vi chưa sang 'online'. Nếu sync.py là BẢN CŨ (nhận diện theo (người dùng, sản phẩm, hành vi) không có thời điểm) thì các dòng lặp lại như 'thêm giỏ' / 'mua' nhiều lần sẽ KHÔNG BAO GIỜ được sao chép: hãy dùng sync.py bản mới
+ 3. 3 dòng nhật ký kho chưa sang 'online': chạy sync_data (đẩy lên); nếu vẫn thiếu, gửi mẫu dòng ở trên để kiểm tra

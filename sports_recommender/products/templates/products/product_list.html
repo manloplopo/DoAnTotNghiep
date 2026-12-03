@@ -1,0 +1,199 @@
+{% extends "products/base.html" %}
+{% load sport_icons %}
+{% block title %}Sản phẩm thể thao{% endblock %}
+
+{% block content %}
+
+<!-- ============ 4. DẢI CHÍNH SÁCH ============ -->
+<section class="policy" aria-label="Chính sách cửa hàng">
+    <div class="policy__item"><strong>Vận chuyển toàn quốc</strong><span>Thanh toán khi nhận hàng</span></div>
+    <div class="policy__item"><strong>Bảo đảm chất lượng</strong><span>Sản phẩm chính hãng</span></div>
+    <div class="policy__item"><strong>Thanh toán dễ dàng</strong><span>Nhiều phương thức</span></div>
+    <div class="policy__item"><strong>Đổi sản phẩm mới</strong><span>Nếu sản phẩm lỗi</span></div>
+</section>
+
+<!-- ============ 5. DÀNH RIÊNG CHO BẠN ============ -->
+{% if home_recs %}
+<section class="recs" aria-labelledby="recs-title">
+    <div class="recs__head">
+        <h2 id="recs-title" class="section-title">
+            {% if home_personalized %}Dành riêng cho bạn{% else %}Được quan tâm nhiều{% endif %}
+        </h2>
+        <span class="tag">{% if home_personalized %}Gợi ý cho bạn{% else %}Phổ biến{% endif %}</span>
+    </div>
+    {% if not home_personalized %}
+    <p class="recs__hint">
+        {% if request.user.is_authenticated %}Hãy xem hoặc thích vài sản phẩm để nhận gợi ý phù hợp hơn với bạn.{% else %}Đăng nhập và xem vài sản phẩm để nhận gợi ý phù hợp hơn với bạn.{% endif %}
+    </p>
+    {% endif %}
+    <div class="recs__list">
+        {% for item in home_recs %}
+            {% include "products/_product_card.html" with product=item %}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ============ 6. SẢN PHẨM THỂ THAO ============ -->
+<section class="catalog" aria-labelledby="catalog-title">
+    <h1 id="catalog-title" class="page-title-x">Sản phẩm thể thao</h1>
+
+    <!-- Tab danh mục (giữ lại từ khoá, loại, khoảng giá, sắp xếp khi đổi tab) -->
+    <nav id="danh-muc" class="tabs" aria-label="Môn thể thao">
+        <ul>
+            <li>
+                <a data-skeleton class="tabs__link {% if not selected_sport %}is-active{% endif %}"
+                   {% if not selected_sport %}aria-current="page"{% endif %}
+                   href="?sport={% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if selected_category %}&amp;category={{ selected_category|urlencode }}{% endif %}{% if min_price %}&amp;min_price={{ min_price|urlencode }}{% endif %}{% if max_price %}&amp;max_price={{ max_price|urlencode }}{% endif %}{% if sort %}&amp;sort={{ sort|urlencode }}{% endif %}">Tất cả</a>
+            </li>
+            {% for value, label in sport_choices %}
+            <li>
+                <a data-skeleton class="tabs__link {% if selected_sport == value %}is-active{% endif %}"
+                   {% if selected_sport == value %}aria-current="page"{% endif %}
+                   href="?sport={{ value }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if selected_category %}&amp;category={{ selected_category|urlencode }}{% endif %}{% if min_price %}&amp;min_price={{ min_price|urlencode }}{% endif %}{% if max_price %}&amp;max_price={{ max_price|urlencode }}{% endif %}{% if sort %}&amp;sort={{ sort|urlencode }}{% endif %}">{{ label }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+    </nav>
+
+    <!-- Thanh lọc: desktop nằm ngang; mobile thu gọn, phần còn lại trong bottom sheet -->
+    <form method="get" class="fbar" id="filter-form" role="search" aria-label="Lọc sản phẩm">
+        {% if selected_sport %}<input type="hidden" name="sport" value="{{ selected_sport }}">{% endif %}
+        {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+
+        <div class="fbar__sort">
+            <label class="fbar__label fbar__label--always-hidden" for="f-sort">Sắp xếp</label>
+            <select id="f-sort" name="sort" class="field">
+                <option value="" {% if not sort %}selected{% endif %}>Sắp xếp: Mặc định</option>
+                <option value="price_asc" {% if sort == "price_asc" %}selected{% endif %}>Giá tăng dần</option>
+                <option value="price_desc" {% if sort == "price_desc" %}selected{% endif %}>Giá giảm dần</option>
+            </select>
+        </div>
+
+        <button type="button" class="btn-outline fbar__open" id="fbar-open" aria-expanded="false" aria-controls="fbar-sheet">
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-filter"/></svg>
+            Bộ lọc
+        </button>
+
+        <div class="fbar__backdrop" id="fbar-backdrop" hidden></div>
+
+        <div class="fbar__sheet" id="fbar-sheet" role="group" aria-label="Bộ lọc nâng cao">
+            <div class="fbar__sheet-head">
+                <strong>Bộ lọc</strong>
+                <button type="button" class="icon-btn" id="fbar-close" aria-label="Đóng bộ lọc">
+                    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>
+                </button>
+            </div>
+
+            <div class="fbar__cat">
+                <label class="fbar__label" for="f-cat">Loại sản phẩm</label>
+                <select id="f-cat" name="category" class="field">
+                    <option value="">Mọi loại</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if selected_category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="fbar__min">
+                <label class="fbar__label" for="f-min">Giá từ (₫)</label>
+                <input id="f-min" type="number" name="min_price" value="{{ min_price }}" min="0" inputmode="numeric" placeholder="Giá từ..." class="field">
+            </div>
+            <div class="fbar__max">
+                <label class="fbar__label" for="f-max">Đến giá (₫)</label>
+                <input id="f-max" type="number" name="max_price" value="{{ max_price }}" min="0" inputmode="numeric" placeholder="Đến giá..." class="field">
+            </div>
+
+            <button type="submit" class="btn-primary fbar__apply">Áp dụng</button>
+            {% if is_staff_role %}
+            <a class="btn-outline fbar__csv" href="{% url 'products:export_products_csv' %}?sport={{ selected_sport|urlencode }}&amp;q={{ query|urlencode }}">
+                <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-download"/></svg>
+                Xuất CSV
+            </a>
+            {% endif %}
+        </div>
+    </form>
+
+    <p class="result-count-x">Tìm thấy {{ total_count }} sản phẩm</p>
+
+    <div class="pgrid" id="product-grid">
+        {% for product in page_obj %}
+            {% include "products/_product_card.html" %}
+        {% empty %}
+        <div class="empty-state">
+            <svg class="icon" width="48" height="48" aria-hidden="true"><use href="#i-search"/></svg>
+            <h2>Không tìm thấy sản phẩm</h2>
+            <p>Hãy thử đổi từ khoá hoặc nới rộng khoảng giá.</p>
+            <a class="btn-primary" href="{% url 'products:product_list' %}">Xoá bộ lọc</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="pagination" aria-label="Phân trang">
+        {% if page_obj.has_previous %}
+        <a data-skeleton href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">&laquo; Trước</a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}
+            <span class="current" aria-current="page">{{ num }}</span>
+            {% else %}
+            <a data-skeleton href="?page={{ num }}{% if querystring %}&{{ querystring }}{% endif %}">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <a data-skeleton href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}">Sau &raquo;</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var form = document.getElementById('filter-form');
+    var openBtn = document.getElementById('fbar-open');
+    var closeBtn = document.getElementById('fbar-close');
+    var backdrop = document.getElementById('fbar-backdrop');
+    var grid = document.getElementById('product-grid');
+
+    // ---- Bottom sheet bộ lọc (mobile) ----
+    function setSheet(open) {
+        form.classList.toggle('is-open', open);
+        backdrop.hidden = !open;
+        openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.classList.toggle('no-scroll', open);
+        (open ? closeBtn : openBtn).focus();
+    }
+    openBtn.addEventListener('click', function () { setSheet(true); });
+    closeBtn.addEventListener('click', function () { setSheet(false); });
+    backdrop.addEventListener('click', function () { setSheet(false); });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && form.classList.contains('is-open')) setSheet(false);
+    });
+
+    // ---- Skeleton loading khi đổi tab / lọc / phân trang ----
+    function showSkeleton() {
+        var html = '';
+        for (var i = 0; i < 8; i++) {
+            html += '<div class="pcard pcard--skeleton" aria-hidden="true">' +
+                '<div class="pcard__media sk"></div>' +
+                '<div class="pcard__body"><div class="sk sk--line sk--short"></div>' +
+                '<div class="sk sk--line"></div><div class="sk sk--line sk--price"></div></div>' +
+                '<div class="pcard__action"><div class="sk sk--btn"></div></div></div>';
+        }
+        grid.innerHTML = html;
+        grid.setAttribute('aria-busy', 'true');
+    }
+    form.addEventListener('submit', showSkeleton);
+    document.querySelectorAll('[data-skeleton]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+            showSkeleton();
+        });
+    });
+    // Quay lại bằng nút Back (bfcache) thì tải lại để không kẹt skeleton
+    window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+})();
+</script>
+{% endblock %}

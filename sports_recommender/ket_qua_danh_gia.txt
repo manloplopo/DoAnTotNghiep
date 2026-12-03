@@ -1,0 +1,118 @@
+=== MOI TRUONG ===
+Python 3.14.5 | Django 5.2.19
+DB engine: mssql | sports_recommender_db | LAPTOP-60CBNUOR\SQL2025
+sklearn 1.9.1
+pandas 2.3.3
+numpy 2.5.5
+surprise KHONG CAI
+sentence_transformers KHONG CAI
+segno 1.6.6
+openpyxl 3.1.5
+
+=== DU LIEU ===
+tong user: 93 | user co tuong tac: 89
+so san pham: 216 | so luot tuong tac: 11533
+so cap (user,product) duy nhat: 6100
+do thua theo cap duy nhat: 0.6827
+do thua theo luot: 0.4001
+so danh gia sao: 3041
+StockMovement: 42
+
+=== DANH GIA TOP-K (K=3) ===
+
+-- seed 42
+w=0.0 users=86 hits=13 P=0.0504 R=0.1512 F1=0.0756
+w=0.3 users=86 hits=18 P=0.0698 R=0.2093 F1=0.1047
+w=0.5 users=86 hits=18 P=0.0698 R=0.2093 F1=0.1047
+w=0.7 users=86 hits=22 P=0.0853 R=0.2558 F1=0.1279
+w=1.0 users=86 hits=11 P=0.0426 R=0.1279 F1=0.0640
+popular hits=7.00 P=0.0271 R=0.0814 F1=0.0407
+random hits=1.97 P=0.0076 R=0.0229 F1=0.0115
+
+-- seed 7
+w=0.0 users=86 hits=12 P=0.0465 R=0.1395 F1=0.0698
+w=0.3 users=86 hits=16 P=0.0620 R=0.1860 F1=0.0930
+w=0.5 users=86 hits=18 P=0.0698 R=0.2093 F1=0.1047
+w=0.7 users=86 hits=20 P=0.0775 R=0.2326 F1=0.1163
+w=1.0 users=86 hits=13 P=0.0504 R=0.1512 F1=0.0756
+popular hits=8.00 P=0.0310 R=0.0930 F1=0.0465
+random hits=1.97 P=0.0076 R=0.0229 F1=0.0115
+
+-- seed 123
+w=0.0 users=86 hits=16 P=0.0620 R=0.1860 F1=0.0930
+w=0.3 users=86 hits=22 P=0.0853 R=0.2558 F1=0.1279
+w=0.5 users=86 hits=21 P=0.0814 R=0.2442 F1=0.1221
+w=0.7 users=86 hits=21 P=0.0814 R=0.2442 F1=0.1221
+w=1.0 users=86 hits=17 P=0.0659 R=0.1977 F1=0.0988
+popular hits=10.00 P=0.0388 R=0.1163 F1=0.0581
+random hits=1.97 P=0.0076 R=0.0229 F1=0.0115
+
+Recall TB 3 seed: {0.0: 0.1589, 0.3: 0.2171, 0.5: 0.2209, 0.7: 0.2442, 1.0: 0.1589}
+
+=== RMSE ===
+nguon auto = rating | so mau = 3041
+{'n_test': 609,
+ 'n_total': 3041,
+ 'n_train': 2432,
+ 'results': [{'model': Traceback (most recent call last):
+  File "D:\download\\u0110\u1ed3 án t\u1ed1t nghi\u1ec7p\sports_recommender\sports_recommender\check_report.py", line 54, in <module>
+    pprint.pprint(run_rmse_alt())
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 53, in pprint
+    printer.pprint(object)
+    ~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 162, in pprint
+    self._format(object, self._stream, 0, 0, {}, 0)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 193, in _format
+    p(self, object, stream, indent, allowance, context, level + 1)
+    ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 232, in _pprint_dict
+    self._format_dict_items(items, stream, indent, allowance + 1,
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            context, level)
+                            ^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 406, in _format_dict_items
+    self._format(ent, stream, indent + len(rep) + 2,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 allowance if last else 1,
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+                 context, level)
+                 ^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 193, in _format
+    p(self, object, stream, indent, allowance, context, level + 1)
+    ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 253, in _pprint_list
+    self._format_items(object, stream, indent, allowance + 1,
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       context, level)
+                       ^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 468, in _format_items
+    self._format(ent, stream, indent,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+                 allowance if last else 1,
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+                 context, level)
+                 ^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 193, in _format
+    p(self, object, stream, indent, allowance, context, level + 1)
+    ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 232, in _pprint_dict
+    self._format_dict_items(items, stream, indent, allowance + 1,
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                            context, level)
+                            ^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 406, in _format_dict_items
+    self._format(ent, stream, indent + len(rep) + 2,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 allowance if last else 1,
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+                 context, level)
+                 ^^^^^^^^^^^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\pprint.py", line 206, in _format
+    stream.write(rep)
+    ~~~~~~~~~~~~^^^^^
+  File "C:\Users\LENOVO\AppData\Local\Python\pythoncore-3.14-64\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u1ee5' in position 18: character maps to <undefined>

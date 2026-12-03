@@ -1,0 +1,195 @@
+{# Khung chat tư vấn. Cách dùng: xem views_additions.py, mục C #}
+<style>
+  .cb{--cb-accent:var(--c-primary,#01567F);--cb-ink:#1b1f24;--cb-muted:#5c6670;--cb-line:#dfe3e8;--cb-bg:#fff;--cb-soft:#f2f4f7;
+      position:fixed;right:16px;bottom:16px;z-index:1050;font:15px/1.45 Inter,system-ui,sans-serif;color:var(--cb-ink)}
+  .cb *{box-sizing:border-box}
+  .cb__launch{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--cb-accent);color:#fff;
+      padding:12px 18px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .cb__launch:focus-visible,.cb button:focus-visible,.cb input:focus-visible,.cb a:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+  .cb__nudge{position:absolute;right:0;bottom:58px;width:260px;background:var(--cb-bg);border:1px solid var(--cb-line);
+      border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.18);text-align:left;cursor:pointer}
+  .cb__nudge[hidden],.cb__panel[hidden],.cb__launch[hidden]{display:none}
+  .cb__nudge small{display:block;color:var(--cb-muted);margin-top:4px}
+  .cb__panel{position:absolute;right:0;bottom:0;width:380px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 32px);
+      display:flex;flex-direction:column;background:var(--cb-bg);border:1px solid var(--cb-line);border-radius:14px;
+      box-shadow:0 10px 36px rgba(0,0,0,.28);overflow:hidden}
+  .cb__head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--cb-accent);color:#fff}
+  .cb__head strong{font-size:16px}
+  .cb__x{border:0;background:transparent;color:#fff;cursor:pointer;padding:6px;border-radius:8px;line-height:0}
+  .cb__log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--cb-soft)}
+  .cb__msg{max-width:88%;padding:9px 12px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}
+  .cb__msg--bot{align-self:flex-start;background:var(--cb-bg);border:1px solid var(--cb-line)}
+  .cb__msg--me{align-self:flex-end;background:var(--cb-accent);color:#fff}
+  .cb__cards{display:flex;flex-direction:column;gap:8px;align-self:stretch}
+  .cb__card{display:flex;gap:10px;align-items:center;background:var(--cb-bg);border:1px solid var(--cb-line);border-radius:10px;
+      padding:8px;text-decoration:none;color:inherit}
+  .cb__card:hover{border-color:var(--cb-accent)}
+  .cb__img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--cb-soft);flex:none}
+  .cb__name{font-weight:600;font-size:14px;line-height:1.3}
+  .cb__price{color:#c0262d;font-weight:700}
+  .cb__note{color:var(--cb-muted);font-size:13px}
+  .cb__chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:var(--cb-bg)}
+  .cb__chip{border:1px solid var(--cb-accent);background:var(--cb-bg);color:var(--cb-accent);border-radius:999px;padding:6px 12px;
+      font-size:13.5px;cursor:pointer}
+  .cb__chip:hover{background:var(--cb-accent);color:#fff}
+  .cb__link{align-self:flex-start;display:inline-block;background:var(--cb-accent);color:#fff;border-radius:8px;padding:8px 12px;text-decoration:none}
+  .cb__form{display:flex;gap:8px;padding:10px 12px;background:var(--cb-bg)}
+  .cb__input{flex:1;min-width:0;border:1px solid var(--cb-line);border-radius:10px;padding:10px 12px;font:inherit}
+  .cb__send{border:0;border-radius:10px;background:var(--cb-accent);color:#fff;padding:0 16px;font-weight:600;cursor:pointer}
+  .cb__typing{color:var(--cb-muted);font-style:italic}
+  /* Desktop: cuộn xuống thì thu nút thành biểu tượng tròn, rê chuột/focus vào thì mở rộng lại */
+  .cb--min .cb__launch{padding:13px}
+  .cb--min .cb__launch span{display:none}
+  .cb--min .cb__launch:hover span,.cb--min .cb__launch:focus-visible span{display:inline}
+  .cb--min .cb__launch:hover,.cb--min .cb__launch:focus-visible{padding:12px 18px}
+  @media (max-width:768px){
+    .cb{right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}   /* tránh thanh menu dưới của điện thoại */
+    .cb__launch span{display:none}.cb__launch{padding:13px}
+    .cb__panel{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-width:none;height:78vh}
+    .cb__input{font-size:16px}
+  }
+  @media (prefers-reduced-motion:no-preference){.cb__panel{animation:cbIn .18s ease-out}
+    @keyframes cbIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style>
+
+<div class="cb" id="cb" data-url="{% url 'products:chat_api' %}">
+  <div class="cb__nudge" id="cb-nudge" role="button" tabindex="0" hidden>
+    <strong>Cần tư vấn thêm?</strong>
+    <small>Bấm để xem sản phẩm tương tự với món bạn đang xem.</small>
+  </div>
+
+  <button type="button" class="cb__launch" id="cb-launch" aria-expanded="false" aria-controls="cb-panel">
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span>Tư vấn sản phẩm</span>
+  </button>
+
+  <section class="cb__panel" id="cb-panel" role="dialog" aria-label="Trợ lý tư vấn sản phẩm" hidden>
+    <div class="cb__head">
+      <strong>Tư vấn sản phẩm</strong>
+      <button type="button" class="cb__x" id="cb-close" aria-label="Đóng khung chat">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="cb__log" id="cb-log" role="log" aria-live="polite"></div>
+    <div class="cb__chips" id="cb-chips"></div>
+    <form class="cb__form" id="cb-form" autocomplete="off">
+      <label for="cb-input" class="visually-hidden" style="position:absolute;left:-9999px">Nhập câu hỏi</label>
+      <input class="cb__input" id="cb-input" type="text" maxlength="300" placeholder="Ví dụ: giày chạy bộ dưới 1 triệu">
+      <button class="cb__send" type="submit">Gửi</button>
+    </form>
+  </section>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('cb');
+  if (!root) return;
+  var URL_API = root.dataset.url;
+  var launch = document.getElementById('cb-launch'), panel = document.getElementById('cb-panel');
+  var closeBtn = document.getElementById('cb-close'), log = document.getElementById('cb-log');
+  var chips = document.getElementById('cb-chips'), form = document.getElementById('cb-form');
+  var input = document.getElementById('cb-input'), nudge = document.getElementById('cb-nudge');
+  var DEFAULT_QUICK = ['Sản phẩm bán chạy', 'Gợi ý cho tôi', 'Đồ cầu lông', 'Đồ chạy bộ', 'Chính sách đổi trả'];
+  var HKEY = 'cb_hist', OKEY = 'cb_open', NKEY = 'cb_nudged';
+  var hist = [];
+  try { hist = JSON.parse(sessionStorage.getItem(HKEY) || '[]'); } catch (e) { hist = []; }
+
+  // Đang ở trang chi tiết sản phẩm? -> bot biết khách đang xem món nào
+  var m = location.pathname.match(/\/product\/(\d+)\/?$/);
+  var productId = m ? parseInt(m[1], 10) : null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;     // textContent: không chèn HTML, an toàn
+    return e;
+  }
+  function save() { try { sessionStorage.setItem(HKEY, JSON.stringify(hist.slice(-30))); } catch (e) {} }
+  function scroll() { log.scrollTop = log.scrollHeight; }
+
+  function showBot(d) {
+    log.append(el('div', 'cb__msg cb__msg--bot', d.text));
+    if (d.products && d.products.length) {
+      var wrap = el('div', 'cb__cards');
+      d.products.forEach(function (p) {
+        var a = el('a', 'cb__card'); a.href = p.url;
+        var img = el('img', 'cb__img'); img.alt = ''; img.loading = 'lazy';
+        if (/^https?:\/\//.test(p.image)) img.src = p.image;
+        var info = el('div');
+        info.append(el('div', 'cb__name', p.name), el('div', 'cb__price', p.price));
+        if (p.note) info.append(el('div', 'cb__note', p.note));
+        a.append(img, info); wrap.append(a);
+      });
+      log.append(wrap);
+    }
+    (d.links || []).forEach(function (l) { var a = el('a', 'cb__link', l.label); a.href = l.url; log.append(a); });
+    renderChips(d.quick && d.quick.length ? d.quick : DEFAULT_QUICK);
+    scroll();
+  }
+  function showMe(t) { log.append(el('div', 'cb__msg cb__msg--me', t)); scroll(); }
+  function renderChips(list) {
+    chips.replaceChildren();
+    list.forEach(function (q) {
+      var b = el('button', 'cb__chip', q); b.type = 'button';
+      b.addEventListener('click', function () { send(q); });
+      chips.append(b);
+    });
+  }
+
+  function send(text) {
+    text = (text || '').trim();
+    if (!text) return;
+    showMe(text); hist.push({ r: 'me', t: text }); save();
+    input.value = '';
+    var typing = el('div', 'cb__msg cb__msg--bot cb__typing', 'Đang tìm giúp bạn…');
+    log.append(typing); scroll();
+    var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+    fetch(URL_API, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+      body: JSON.stringify({ message: text, product_id: productId })
+    }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { typing.remove(); showBot(d); hist.push({ r: 'bot', d: d }); save(); })
+      .catch(function () {
+        typing.remove();
+        showBot({ text: 'Mình đang gặp trục trặc, bạn thử lại sau ít phút nhé.', quick: DEFAULT_QUICK });
+      });
+  }
+
+  function setOpen(open) {
+    panel.hidden = !open; launch.hidden = open; nudge.hidden = true;
+    launch.setAttribute('aria-expanded', open ? 'true' : 'false');
+    try { sessionStorage.setItem(OKEY, open ? '1' : '0'); } catch (e) {}
+    if (open) { input.focus(); scroll(); } else { launch.focus(); }
+  }
+
+  // Khôi phục hội thoại khi khách chuyển trang
+  if (hist.length) {
+    hist.forEach(function (h) { if (h.r === 'me') showMe(h.t); else showBot(h.d); });
+  } else {
+    showBot({ text: 'Chào bạn! Mình có thể gợi ý sản phẩm theo môn thể thao, ngân sách và size. '
+                    + 'Bạn chọn nhanh bên dưới hoặc gõ câu hỏi nhé.', quick: DEFAULT_QUICK });
+  }
+
+  function syncMin() { root.classList.toggle('cb--min', window.scrollY > 300); }
+  window.addEventListener('scroll', syncMin, { passive: true }); syncMin();
+
+  launch.addEventListener('click', function () { setOpen(true); });
+  closeBtn.addEventListener('click', function () { setOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) setOpen(false); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
+
+  // Gợi ý chủ động: khách xem 1 sản phẩm hơn 15 giây mà chưa mở chat -> hiện lời mời (chỉ 1 lần/phiên)
+  function openAndAsk() { setOpen(true); send('Sản phẩm tương tự'); }
+  nudge.addEventListener('click', openAndAsk);
+  nudge.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAndAsk(); } });
+  var wasNudged = false, wasOpen = false;
+  try { wasNudged = sessionStorage.getItem(NKEY) === '1'; wasOpen = sessionStorage.getItem(OKEY) === '1'; } catch (e) {}
+  if (wasOpen) setOpen(true);
+  else if (productId && !wasNudged) {
+    setTimeout(function () {
+      if (panel.hidden) { nudge.hidden = false; try { sessionStorage.setItem(NKEY, '1'); } catch (e) {} }
+    }, 15000);
+  }
+})();
+</script>

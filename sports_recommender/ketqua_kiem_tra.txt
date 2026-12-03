@@ -1,0 +1,96 @@
+KIỂM TRA SAO LƯU / KHÔI PHỤC / ĐỒNG BỘ   (21/11/2026 23:10:49)
+==============================================================================
+
+A. Cơ sở dữ liệu
+----------------
+[THÔNG TIN] Loại CSDL: sqlite  (ENGINE=django.db.backends.sqlite3)
+             Tên CSDL: D:\download\Đồ án tốt nghiệp\sports_recommender\sports_recommender\db.sqlite3   Máy chủ: (cục bộ)
+[ĐẠT]      Kết nối được tới CSDL
+[THÔNG TIN] Đây không phải SQL Server, bỏ qua các kiểm tra riêng cho SQL Server
+[ĐẠT]      Mọi migration đã được áp dụng
+[CẢNH BÁO] Backend KHÔNG hỗ trợ select_for_update: cơ chế chống đặt trùng ở mục 2.5.5 không có tác dụng
+[THÔNG TIN] Nhắc: đề cương (mục 1.3, 2.5.5, 2.8) đang viết PostgreSQL, hiện tại bạn dùng sqlite: nên sửa lại báo cáo cho khớp
+
+B. Đồng bộ dữ liệu
+------------------
+[ĐẠT]      Product, Order, UserProfile, Category đều có updated_at (căn cứ 'bản mới nhất thắng')
+[ĐẠT]      Có lệnh đồng bộ: repair_sync_duplicates (products), sync_data (products)
+[ĐẠT]      Nội dung lệnh 'repair_sync_duplicates'
+             có dùng updated_at để so sánh
+             có dùng transaction
+             có dùng gói JSON/serializer
+             có ghi nhật ký đồng bộ
+[CẢNH BÁO] Nội dung lệnh 'sync_data'
+             KHÔNG dùng updated_at để so sánh
+             không dùng transaction
+             không dùng gói JSON/serializer
+             có ghi nhật ký đồng bộ
+[ĐẠT]      settings có 3 CSDL: default, local, online
+[THÔNG TIN] Tệp nhật ký đồng bộ: D:\download\Đồ án tốt nghiệp\sports_recommender\sports_recommender\logs\sync.log
+             Cập nhật lần cuối: 21/11/2026 22:57 (cách đây 0.2 giờ)
+[THÔNG TIN] Tệp nhật ký đồng bộ: logs\sync.log
+             Cập nhật lần cuối: 21/11/2026 22:57 (cách đây 0.2 giờ)
+[THÔNG TIN] Tệp nhật ký đồng bộ: sync_database_payload.json
+             Cập nhật lần cuối: 07/10/2026 19:08 (cách đây 1084.0 giờ)
+[ĐẠT]      So khớp 'default' với 'local': khớp hoàn toàn
+             Product      default: 215 bản ghi, mới nhất 2026-11-21 09:36:12.119037+00:00 | local: 215 bản ghi, mới nhất 2026-11-21 09:36:12.119037+00:00
+             Order        default: 1 bản ghi, mới nhất 2026-10-28 14:07:35.928019+00:00 | local: 1 bản ghi, mới nhất 2026-10-28 14:07:35.928019+00:00
+             UserProfile  default: 90 bản ghi, mới nhất 2026-11-16 06:42:53.810347+00:00 | local: 90 bản ghi, mới nhất 2026-11-16 06:42:53.810347+00:00
+             Category     default: 4 bản ghi, mới nhất 2026-11-01 14:41:32.632000+00:00 | local: 4 bản ghi, mới nhất 2026-11-01 14:41:32.632000+00:00
+[CẢNH BÁO] So khớp 'default' với 'online': còn chênh lệch
+             Product      default: 215 bản ghi, mới nhất 2026-11-21 09:36:12.119037+00:00 | online: 214 bản ghi, mới nhất 2026-11-20 12:30:31.158493+00:00   <-- KHÁC
+             Order        default: 1 bản ghi, mới nhất 2026-10-28 14:07:35.928019+00:00 | online: 1 bản ghi, mới nhất 2026-10-28 14:07:35.928019+00:00
+             UserProfile  default: 90 bản ghi, mới nhất 2026-11-16 06:42:53.810347+00:00 | online: 90 bản ghi, mới nhất 2026-11-16 06:42:53.810347+00:00
+             Category     default: 4 bản ghi, mới nhất 2026-11-01 14:41:32.632000+00:00 | online: 4 bản ghi, mới nhất 2026-11-01 14:41:32.632868+00:00
+
+C. Sao lưu và khôi phục
+-----------------------
+[ĐẠT]      Lệnh sao lưu: backup_data
+[ĐẠT]      Lệnh khôi phục: restore_data
+[ĐẠT]      Bản sao lưu mới nhất: backup_2026-11-21_11-23-48.json
+             Thời điểm: 21/11/2026 11:23 (cách đây 11.8 giờ)
+             Dung lượng: 2.62 MB
+             Ngưỡng 'còn mới': 26 giờ
+[THÔNG TIN] Đang giữ 6 bản (kiểm tra xem có giới hạn số bản giữ lại như mục 2.9 không)
+[CẢNH BÁO] Thư mục sao lưu nằm TRONG nơi chứa dữ liệu đang chạy: D:\download\Đồ án tốt nghiệp\sports_recommender\sports_recommender
+[ĐẠT]      Nhật ký sao lưu: backup.log
+             Cập nhật: 21/11/2026 11:23 (cách đây 11.8 giờ)
+             2026-11-20 20:00:05 | OK | sao lưu local | backup_2026-11-20_20-00-04.json | 11925 bản ghi | 2647 KB | xóa 0 bản cũ | Tài khoản: 90; Hồ sơ người dùng: 90; Danh mục: 4; Sản phẩm: 214; Hành vi người dùng: 11495; Giỏ hàng: 2; Đơn hàng: 1; Chi tiết đơn hàng: 1; Nhật ký kho: 28
+             2026-11-20 20:03:48 | CHẠY THỬ | khôi phục local | backup_2026-11-20_20-00-04.json | 11925 bản ghi | thêm lại 0, ghi đè 11925
+             2026-11-21 11:23:49 | OK | sao lưu online | backup_2026-11-21_11-23-48.json | 11917 bản ghi | 2678 KB | xóa 0 bản cũ | Tài khoản: 90; Hồ sơ người dùng: 90; Danh mục: 4; Sản phẩm: 214; Hành vi người dùng: 11489; Giỏ hàng: 0; Đơn hàng: 1; Chi tiết đơn hàng: 1; Nhật ký kho: 28
+[CẢNH BÁO] Không thấy lịch tự động (Task Scheduler / cron) chạy lệnh sao lưu của dự án
+             Nếu dùng SQL Server Agent hoặc công cụ khác thì xem mục SQL Server phía trên.
+[ĐẠT]      Nội dung backup_2026-11-21_11-23-48.json: 11917 bản ghi / 8 bảng
+             auth.user: 90
+             products.category: 4
+             products.order: 1
+             products.orderdetail: 1
+             products.product: 214
+             products.stockmovement: 28
+             products.userinteraction: 11489
+             products.userprofile: 90
+[KHÔNG ĐẠT] Bản sao lưu THIẾU bảng đang có dữ liệu thật (sẽ mất khi khôi phục)
+             products.cartitem: hiện có 2 bản ghi nhưng không có trong file
+[ĐẠT]      Thứ tự nạp: người dùng và sản phẩm đứng trước tương tác và đơn hàng
+[THÔNG TIN] So với CSDL hiện tại (chênh lệch là bình thường nếu có thao tác sau lúc sao lưu)
+             products.product: sao lưu 214 | hiện tại 215
+             products.stockmovement: sao lưu 28 | hiện tại 31
+             products.userinteraction: sao lưu 11489 | hiện tại 11496
+[ĐẠT]      Khôi phục thử THÀNH CÔNG vào CSDL tạm: 11917 bản ghi khớp 100% với file
+             CSDL thật không bị thay đổi
+
+D. Kết luận (suy luận tự động từ dấu vết, chỉ mang tính tham khảo)
+------------------------------------------------------------------
+[ĐẠT]      Sao lưu đã áp dụng
+             có lệnh/ lịch sử sao lưu: có
+             có bản sao lưu còn mới: có
+[ĐẠT]      Khôi phục đã áp dụng
+             có lệnh khôi phục: có
+             đã chứng minh khôi phục được (cần --deep): có
+[ĐẠT]      Đồng bộ đã áp dụng
+             có lệnh đồng bộ: có
+             có quy tắc 'bản mới nhất thắng' (updated_at): có
+             có 2 CSDL trong settings: có
+
+==============================================================================
+Tổng: 17 đạt, 5 cảnh báo, 1 không đạt, 8 thông tin

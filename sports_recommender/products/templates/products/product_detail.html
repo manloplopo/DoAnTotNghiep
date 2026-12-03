@@ -1,0 +1,196 @@
+{% extends "products/base.html" %}
+{% load sport_icons %}
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'products:product_list' %}" class="back-link">← Quay lại danh sách</a>
+
+<div class="detail-layout">
+    <div class="detail-visual" style="--tag-color: var(--c-{{ product.sport }});">
+    {% if product.image_url %}
+        <img src="{{ product.image_url }}" alt="{{ product.name }}" style="max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px;">
+    {% else %}
+        {% sport_icon product.sport 140 %}
+    {% endif %}
+</div>
+    <div class="detail-info">
+        <span class="sport-tag">{{ product.get_sport_display }}</span>
+        <h1>{{ product.name }}</h1>
+        <div class="brand-line">{{ product.brand }}</div>
+        {% if product.category %}<div class="brand-line">Loại: {{ product.category.name }}</div>{% endif %}
+        <div class="price">{{ product.price|floatformat:0 }} đ</div>
+        <p class="desc">{{ product.description }}</p>
+
+        
+                {% if product.stock <= 0 %}
+        <p style="color:#dc3545; font-weight:600; margin-top:12px;">Hết hàng</p>
+        {% elif product.is_low_stock %}
+        <p style="color:#b78103; font-weight:600; margin-top:12px;">Chỉ còn {{ product.stock }} sản phẩm</p>
+        {% endif %}
+
+        {% if product.size_list %}
+        <div style="margin-top: 12px;">
+            <label for="size-select" style="font-size:0.85rem;">Size:</label>
+            
+            <select id="size-select" class="form-select form-select-sm d-inline-block w-auto">
+                {% for s in product.size_list %}
+                <option value="{{ s }}">{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        
+        
+        
+                {% if product.stock > 0 %}
+        <div style="margin-top: 12px;">
+            <label for="qty-input" style="font-size:0.85rem;">Số lượng:</label>
+            <div class="input-group input-group-sm d-inline-flex" style="width: 130px; vertical-align: middle;">
+                <button type="button" class="btn btn-outline-secondary" onclick="stepQty(-1)">−</button>
+                <input type="number" id="qty-input" class="form-control text-center" value="1" min="1" max="{{ product.stock }}">
+                <button type="button" class="btn btn-outline-secondary" onclick="stepQty(1)">+</button>
+            </div>
+        </div>
+        {% endif %}
+        
+        
+        <div class="action-row" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 15px;">
+            <!-- Nút Yêu thích -->
+            <form method="post" action="{% url 'products:toggle_favorite' product.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-favorite {% if is_favorited %}active{% endif %}">
+                    {% if is_favorited %}★ Đã yêu thích{% else %}☆ Yêu thích{% endif %}
+                </button>
+            </form>
+
+            <!-- Nút Giỏ hàng AJAX -->
+            <button type="button" class="btn btn-warning fw-semibold"
+                    onclick="handleAction('{% url 'products:add_to_cart' product.id %}', 'Đã thêm vào giỏ hàng thành công!')">
+                🛒 Thêm vào giỏ
+            </button>
+
+            <!-- Nút Mua ngay AJAX -->
+            <button type="button" class="btn btn-success fw-semibold"
+                    onclick="handleAction('{% url 'products:purchase_product' product.id %}', 'Đang chuyển tới trang thanh toán...')">
+                ⚡ Mua ngay
+            </button>
+
+            <!-- Cụm Đánh giá sao -->
+            <form method="post" action="{% url 'products:submit_rating' product.id %}" class="rating-form">
+                {% csrf_token %}
+                {% for i in rating_range %}
+                <button type="submit" name="rating_value" value="{{ i }}"
+                        class="rating-star {% if i <= current_rating %}filled{% endif %}">★</button>
+                {% endfor %}
+                <span class="rating-label">
+                    {% if current_rating %}Bạn đã đánh giá {{ current_rating }}/5{% else %}Chưa đánh giá{% endif %}
+                </span>
+            </form>
+        </div>
+        
+        <!-- Khung hiển thị thông báo popup nhanh -->
+        <div id="action-toast" style="display:none; margin-top: 10px; padding: 8px 14px; border-radius: 4px; font-size: 0.88rem; font-weight: 600;"></div>
+
+        <script>
+function stepQty(delta) {
+    const input = document.getElementById('qty-input');
+    if (!input) return;
+    const max = parseInt(input.max) || 1;
+    let v = (parseInt(input.value) || 1) + delta;
+    input.value = Math.min(Math.max(v, 1), max);
+}
+
+
+
+
+function handleAction(url, successMsg) {
+    const toast = document.getElementById('action-toast');
+    const show = (bg, color, msg) => {
+        toast.style.display = 'block';
+        toast.style.background = bg;
+        toast.style.color = color;
+        toast.innerText = msg;
+        setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    };
+
+    const body = new FormData();
+    const sizeSelect = document.getElementById('size-select');
+    if (sizeSelect) body.append('size', sizeSelect.value);
+
+
+        const qtyInput = document.getElementById('qty-input');
+    if (qtyInput) body.append('quantity', Math.max(parseInt(qtyInput.value) || 1, 1));
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: body
+    })
+    .then(res => {
+        if (res.status === 401) {
+            return res.json().then(d => {
+                window.location.href = d.login_url + '?next=' + encodeURIComponent(window.location.pathname);
+            });
+        }
+        return res.json().catch(() => ({})).then(data => {
+            if (!res.ok || data.status === 'error') {
+                show('#f8d7da', '#842029', data.message || 'Có lỗi xảy ra, vui lòng thử lại!');
+            } else if (data.redirect) {
+                show('#d1e7dd', '#0f5132', successMsg);
+                window.location.href = data.redirect;
+            } else {
+                show('#d1e7dd', '#0f5132', successMsg);
+            }
+        });
+    })
+    .catch(() => show('#f8d7da', '#842029', 'Có lỗi xảy ra, vui lòng thử lại!'));
+}
+        </script>
+
+
+
+
+
+    </div>
+</div>
+
+<div class="rec-heading">
+    <h2>Sản phẩm tương tự bạn có thể thích</h2>
+    {% if is_staff_role %}<a href="{% url 'products:compare_algorithms' product.id %}" class="compare-link">So sánh 3 thuật toán →</a>{% endif %}
+</div>
+{% if is_staff_role %}<p class="rec-sub">Weighted Hybrid Filtering — kết hợp Collaborative Filtering và Content-based Filtering</p>{% endif %}
+
+<div class="rec-grid">
+    {% for rec, pct, reason in recommended_products %}
+    <div class="rec-card">
+        <div class="card-visual" style="--tag-color: var(--c-{{ rec.sport }}); height:70px; margin: -14px -14px 12px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+    {% if rec.image_url %}
+        <img src="{{ rec.image_url }}" alt="{{ rec.name }}" style="width: 100%; height: 100%; object-fit: cover;">
+    {% else %}
+        {% sport_icon rec.sport 40 %}
+    {% endif %}
+    <span class="sport-tag">{{ rec.get_sport_display }}</span>
+</div>
+        <div class="card-title">{{ rec.name }}</div>
+        <div class="card-brand">{{ rec.brand }}</div>
+
+        <div class="match-row">
+            <div class="match-bar"><div class="match-bar-fill" style="width: {{ pct }}%;"></div></div>
+            <span class="match-pct">{{ pct }}%</span>
+        </div>
+
+        <!-- VỊ TRÍ BỔ SUNG LÝ DO GỢI Ý TẠI ĐÂY -->
+        <div style="font-size: 0.75rem; color: #198754; margin: 6px 0 10px; line-height: 1.3; font-style: italic;">
+            💡 {{ reason }}
+        </div>
+
+        <a href="{% url 'products:product_detail' rec.id %}" class="card-cta" style="margin:0; border-top:1px solid var(--line);">Xem</a>
+    </div>
+    {% empty %}
+    <p class="empty-note">Chưa đủ dữ liệu tương tác để gợi ý cho sản phẩm này.</p>
+    {% endfor %}
+</div>
+{% endblock %}
