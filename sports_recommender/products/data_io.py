@@ -23,10 +23,10 @@ MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 2000
 
 IMPORT_COLUMNS = [
-    "sku", "name", "sport", "brand", "price", "stock",
-    "description", "image_url", "available_sizes", "low_stock_threshold","category",
+    "sku", "name", "sport", "brand", "price", "stock_add",
+    "description", "image_url", "available_sizes", "low_stock_threshold", "category",
 ]
-REQUIRED_COLUMNS = ["name", "sport", "price", "stock"]
+REQUIRED_COLUMNS = ["name", "sport", "price", "stock_add"]
 
 COLUMN_HELP = [
     ("sku", "Không bắt buộc", "Mã SKU/QR duy nhất. Có SKU: cập nhật sản phẩm cùng SKU, chưa có thì tạo mới. Không có SKU: khớp theo tên + thương hiệu."),
@@ -34,7 +34,7 @@ COLUMN_HELP = [
     ("sport", "Bắt buộc", "cau_long, tennis, bong_da, chay_bo, gym, khac (hoặc tên tiếng Việt như Cầu lông)."),
     ("brand", "Không bắt buộc", "Thương hiệu. Để trống khi cập nhật thì giữ nguyên giá trị cũ."),
     ("price", "Bắt buộc", "Giá bán (VNĐ), số nguyên dương."),
-    ("stock", "Bắt buộc", "Tồn kho, số nguyên không âm."),
+    ("stock_add", "Bắt buộc", "Số lượng NHẬP THÊM, cộng dồn vào tồn kho hiện có. Điền 0 nếu không nhập thêm."),
     ("description", "Không bắt buộc", "Mô tả. Để trống khi cập nhật thì giữ nguyên."),
     ("image_url", "Không bắt buộc", "Đường dẫn ảnh, bắt đầu bằng http:// hoặc https://"),
     ("available_sizes", "Không bắt buộc", "Các size cách nhau bằng dấu phẩy, ví dụ S,M,L"),
@@ -157,7 +157,7 @@ def validate_row(record, seen_skus, row_no,category_map=None):
 
     for field, label, minimum, maximum in (
         ("price", "Giá", 1, 10**12 - 1),
-        ("stock", "Tồn kho", 0, 10**9),
+        ("stock_add", "Số lượng nhập thêm", 0, 10**9),
     ):
         try:
             data[field] = _to_int(record.get(field), label, minimum, maximum)
@@ -221,7 +221,8 @@ def validate_row(record, seen_skus, row_no,category_map=None):
 
 
 def apply_import(valid_rows, filename, actor):
-    """Ghi các dòng hợp lệ trong MỘT giao dịch. Trả về (số tạo mới, số cập nhật)."""
+    """Ghi các dòng hợp lệ trong MỘT giao dịch, số lượng được CỘNG DỒN vào kho.
+    Trả về (số tạo mới, số lượt cập nhật)."""
     created = updated = 0
     note = f"Nhập từ file {filename}"[:255]
     with transaction.atomic():
@@ -233,40 +234,35 @@ def apply_import(valid_rows, filename, actor):
                 product = Product.objects.select_for_update().filter(
                     name__iexact=data["name"], brand__iexact=data["brand"]).first()
 
-            core = {
-                "name": data["name"], "sport": data["sport"],
-                "price": data["price"], "stock": data["stock"],
-            }
-            optional = {
+            qty = data["stock_add"]
+            info = {"name": data["name"], "sport": data["sport"], "price": data["price"]}
+            info.update({
                 k: data[k] for k in ("brand", "description", "image_url", "available_sizes")
                 if data[k]
-            }
-            if data["low_stock_threshold"] is not None:
-                optional["low_stock_threshold"] = data["low_stock_threshold"]
-
-            if data.get("category") is not None:
-                optional["category"] = data["category"]
+            })
+            for k in ("low_stock_threshold", "category"):
+                if data.get(k) is not None:
+                    info[k] = data[k]
 
             if product is None:
-                product = Product(**core, **optional)
+                product = Product(stock=qty, **info)
                 if data["sku"]:
                     product.sku = data["sku"]
                 product.save()
-                if product.stock > 0:
-                    StockMovement.objects.create(
-                        product=product, change=product.stock, reason="import",
-                        note=note, created_by=actor)
                 created += 1
             else:
-                old_stock = product.stock
-                for field, value in {**core, **optional}.items():
-                    setattr(product, field, value)
-                product.save()
-                if product.stock != old_stock:
-                    StockMovement.objects.create(
-                        product=product, change=product.stock - old_stock,
-                        reason="import", note=note, created_by=actor)
+                changed = [f for f, v in info.items() if getattr(product, f) != v]
+                for f in changed:
+                    setattr(product, f, info[f])
+                product.stock += qty  # cộng dồn
+                # Nếu chỉ đổi số lượng thì không tính là "sửa thông tin"
+                product.save(update_fields=changed + ["stock", "updated_at"])
                 updated += 1
+
+            if qty > 0:
+                StockMovement.objects.create(
+                    product=product, change=qty, reason="import",
+                    note=note, created_by=actor)
     return created, updated
 
 
@@ -339,14 +335,15 @@ def template_sheets():
 
 
 def products_sheet():
-    """Danh sách sản phẩm đúng định dạng file nhập (sửa rồi nhập lại được)."""
+    """Xuất theo định dạng file nhập. stock_add = 0 để nhập lại không bị cộng đôi;
+    current_stock chỉ để xem, khi nhập sẽ bị bỏ qua."""
     rows = [
-        [p.sku or "", p.name, p.sport, p.brand, int(p.price), p.stock,
+        [p.sku or "", p.name, p.sport, p.brand, int(p.price), 0,
          p.description, p.image_url, p.available_sizes, p.low_stock_threshold,
-         p.category.name if p.category else ""]
+         p.category.name if p.category else "", p.stock]
         for p in Product.objects.select_related("category").order_by("id")
     ]
-    return [("Sản phẩm", IMPORT_COLUMNS, rows)]
+    return [("Sản phẩm", IMPORT_COLUMNS + ["current_stock"], rows)]
 
 
 def orders_sheet(date_from=None, date_to=None, status=""):

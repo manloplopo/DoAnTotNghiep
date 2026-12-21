@@ -82,24 +82,12 @@
     </div>
 </div>
 
-<!-- Khối gợi ý kèm theo dựa trên món đồ trong giỏ -->
 {% if cart_recommendations %}
 <div style="margin-top: 40px; border-top: 1px solid var(--line); padding-top: 24px;">
     <h3 class="h5 fw-bold mb-3">🛍 Gợi ý mua kèm phù hợp với giỏ hàng</h3>
-    <div class="grid" style="margin-bottom:0;">
-        {% for item in cart_recommendations %}
-        <div class="card">
-            <div class="card-visual" style="--tag-color: var(--c-{{ item.sport }});">
-                {% sport_icon item.sport 56 %}
-                <span class="sport-tag">{{ item.get_sport_display }}</span>
-            </div>
-            <div class="card-body">
-                <div class="card-title">{{ item.name }}</div>
-                <div class="card-brand">{{ item.brand }}</div>
-                <div class="card-price">{{ item.price|floatformat:0 }} đ</div>
-            </div>
-            <a href="{% url 'products:product_detail' item.id %}" class="card-cta">Xem chi tiết</a>
-        </div>
+    <div class="hrow">
+        {% for p in cart_recommendations %}
+            {% include "products/_product_card.html" with product=p %}
         {% endfor %}
     </div>
 </div>

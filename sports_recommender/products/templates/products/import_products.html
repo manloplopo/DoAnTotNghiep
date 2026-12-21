@@ -16,6 +16,12 @@
 <div style="background:#f8d7da; color:#842029; border-radius:6px; padding:10px 14px; margin:12px 0;">{{ file_error }}</div>
 {% endif %}
 
+
+<div style="background:#fff3cd; color:#664d03; border-radius:6px; padding:10px 14px; margin:12px 0;">
+    Cột <code>stock_add</code> được <strong>cộng thêm</strong> vào tồn kho hiện có.
+    Mỗi lần ghi dữ liệu sẽ cộng một lần, vì vậy đừng tải lại file đã nhập thành công.
+</div>
+
 <form method="post" enctype="multipart/form-data" style="margin:14px 0;">
     {% csrf_token %}
     <input type="file" name="file" accept=".csv,.xlsx" required>

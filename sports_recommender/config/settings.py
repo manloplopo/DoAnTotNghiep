@@ -29,11 +29,9 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() in ("true", "1")
 
 # Cho phép truy cập từ máy khác trong mạng LAN (thử nghiệm đa thiết bị), ví dụ:
 #   $env:DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1,192.168.1.10"
-ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-    if h.strip()
-]
+ALLOWED_HOSTS = os.environ.get(
+    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,.trycloudflare.com"
+).split(",")
 
 
 # Application definition
@@ -109,7 +107,7 @@ def _mssql_config():
         "NAME": os.environ.get("MSSQL_DB", "sports_recommender_db"),
         "USER": user,
         "PASSWORD": os.environ.get("MSSQL_PASSWORD", ""),
-        "HOST": os.environ.get("MSSQL_HOST", "localhost"),
+        "HOST": os.environ.get("MSSQL_HOST", r"localhost\SQL2025"),
         "PORT": os.environ.get("MSSQL_PORT", ""),
         "OPTIONS": {
             "driver": os.environ.get("MSSQL_DRIVER", "ODBC Driver 18 for SQL Server"),
@@ -162,7 +160,7 @@ DATABASES = {"default": _DB_BUILDERS[DB_ENGINE]()}
 DATABASES["local"] = _sqlite_config()
 DATABASES["online"] = (
     _mssql_config()
-    if os.environ.get("ONLINE_DB_ENGINE", "postgres").strip().lower() == "mssql"
+    if os.environ.get("ONLINE_DB_ENGINE", "mssql").strip().lower() == "mssql"
     else _postgres_config()
 )
 
@@ -244,3 +242,26 @@ SHOP_BANK = {
 }
 BANK_HOLD_HOURS = 24          # giữ đơn chuyển khoản chưa trả tiền bao lâu
 DEFAULT_FROM_EMAIL = "no-reply@shop.local"
+
+# Thư mục sao lưu tách khỏi mã nguồn và CSDL đang chạy
+BACKUP_DIR = Path(os.environ.get("BACKUP_DIR", r"D:\backup\data"))
+
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "https://*.trycloudflare.com").split(",")
+    if o.strip()
+]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+DATABASES = {
+    "default": {
+        "ENGINE": "mssql",
+        "NAME": "sports_recommender_db",
+        "HOST": r"LAPTOP-60CBNUOR\SQL2025",
+        "OPTIONS": {
+            "driver": "ODBC Driver 18 for SQL Server",
+            "extra_params": "TrustServerCertificate=yes",
+        },
+    }
+}
+
