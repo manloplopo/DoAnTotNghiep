@@ -446,7 +446,8 @@ def toggle_favorite(request, product_id):
         existing.delete()
     else:
         UserInteraction.objects.create(user=user, product=product, action="favorite")
-        next_url = request.POST.get("next", "")
+
+    next_url = request.POST.get("next", "")
     if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
         return redirect(next_url)
     return redirect("products:product_detail", product_id=product.id)
@@ -570,7 +571,7 @@ def _create_order_from_cart(user, customer_name, phone, address, payment_method)
             raise OutOfStockError("Giỏ hàng đang trống.")
 
         # Khóa các dòng sản phẩm (sắp theo id để tránh deadlock).
-        # Lưu ý: khóa dòng có hiệu lực trên PostgreSQL; SQLite bỏ qua.
+        # Lưu ý: khóa dòng có hiệu lực trên SQL Server; SQLite bỏ qua.
         product_ids = sorted({i.product_id for i in cart_items})
         locked = {
             p.id: p for p in
@@ -1103,8 +1104,13 @@ def qr_sheet(request):
     if q:
         products = products.filter(Q(name__icontains=q) | Q(sku__icontains=q))
     missing = Product.objects.filter(Q(sku__isnull=True) | Q(sku="")).count()
+
+    items = list(products.order_by("sport", "name"))
+    for p in items:
+        p.qr_uri = segno.make_qr(p.sku, error="m").png_data_uri(scale=5, border=4)
+
     return render(request, "products/qr_sheet.html", {
-        "products": products.order_by("sport", "name"),
+        "products": items,
         "q": q,
         "missing": missing,
     })

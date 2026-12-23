@@ -23,6 +23,7 @@ from products.recommendation.hybrid import (
 from products.recommendation import semantic
 from products.recommendation.trending import get_insights, get_trending_products
 from products.recommendation import llm_intent
+from products import chatbot_guard as guard
 MAX_CARDS = 4
 CATALOG_CACHE = "chatbot_catalog:v1"
 
@@ -296,16 +297,12 @@ def reply(message, user=None, product_id=None, memory=None):
     hot = {r["id"]: r["hot_score"] for r in get_insights()}
 
     # ---- Chào hỏi / cảm ơn ----
-    if len(toks) <= 4:
-        if _has(folded, "xin chao", "chao", "hello", "hi", "alo", "chao ban", "hey"):
-            who = f" {user.username}" if user else ""
-            return _out(f"Chào{who}! Mình là trợ lý tư vấn của cửa hàng. Bạn đang tìm đồ cho môn nào, "
-                        "ngân sách khoảng bao nhiêu? Mình sẽ gợi ý ngay.", quick=DEFAULT_QUICK, memory=memory)
-        if _has(folded, "cam on", "thanks", "thank", "cảm on", "ok cam on"):
-            return _out("Rất vui được giúp bạn. Cần xem thêm gì cứ nhắn mình nhé.",
-                        quick=DEFAULT_QUICK, memory=memory)
-        if _has(folded, "tam biet", "bye", "hen gap lai"):
-            return _out("Chúc bạn mua sắm vui vẻ. Hẹn gặp lại!", memory=memory)
+    talk = guard.smalltalk(folded)
+    if talk:
+        return _out(talk, quick=DEFAULT_QUICK, memory=memory)
+    if guard.is_always_off(folded):
+        memory["off"] = memory.get("off", 0) + 1
+        return _out(guard.refusal(memory["off"]), quick=DEFAULT_QUICK, memory=memory)
 
     # ---- Chính sách ----
     if _has(folded, "doi tra", "doi hang", "hoan tra", "bao hanh", "doi san pham"):
@@ -365,6 +362,16 @@ def reply(message, user=None, product_id=None, memory=None):
         wants_similar = wants_similar or ai["intent"] == "similar"
         wants_stock = wants_stock or ai["intent"] == "stock"
         wants_personal = wants_personal or ai["intent"] == "personal"
+
+    vocab = guard.build_vocab(cat["rows"], cat["brands"], cat["cats"])
+    terms = guard.fix_typos(guard.clean_terms(terms), vocab)
+    has_filter = bool(sport or brand or category or size or lo is not None or hi is not None)
+    has_intent = (wants_cheaper or wants_pricey or wants_similar or wants_stock
+                  or wants_personal or _has(folded, "size", "co nao"))
+    if guard.is_out_of_scope(terms, vocab, has_filter, has_intent):
+        memory["off"] = memory.get("off", 0) + 1
+        return _out(guard.refusal(memory["off"]), quick=DEFAULT_QUICK, memory=memory)
+    memory.pop("off", None)
     has_new = bool(sport or brand or category or terms)
 
     # ---- Sản phẩm đang xem: tương tự / còn hàng / size ----

@@ -28,7 +28,7 @@
 <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap:14px; margin-top:12px;">
     {% for p in products %}
     <div style="border:1px solid #bbb; padding:10px; text-align:center; break-inside:avoid; background:#fff; color:#111;">
-        <img src="{% url 'products:product_qr' p.id %}" alt="QR {{ p.sku }}" style="width:140px; height:140px;">
+       <img src="{{ p.qr_uri }}" alt="QR {{ p.sku }}" style="width:140px; height:140px;">
         <div style="font-weight:700; font-size:0.95rem;">{{ p.sku }}</div>
         <div style="font-size:0.75rem;">{{ p.name }}</div>
     </div>

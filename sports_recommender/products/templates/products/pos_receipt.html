@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Hóa đơn #{{ order.id }}</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;max-width:340px;margin:auto;padding:12px;color:#000;background:#fff}
+table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px dashed #999;vertical-align:top}
+td+td{text-align:right}@media print{.noprint{display:none}}
+</style></head><body>
+<h2>{{ shop_name }}</h2>
+<p>Hóa đơn #{{ order.id }}<br>{{ order.created_at|date:"d/m/Y H:i" }}<br>Khách: {{ order.customer_name }}</p>
+<table>{% for i in order.items.all %}
+<tr><td>{{ i.product.name }}{% if i.size %} (size {{ i.size }}){% endif %}<br>{{ i.quantity }} x {{ i.price|floatformat:"0g" }} đ</td>
+<td>{% widthratio i.price 1 i.quantity %} đ</td></tr>{% endfor %}
+</table>
+<p><b>Tổng cộng: {{ order.total_amount|floatformat:"0g" }} đ</b><br>
+Thanh toán: {% if order.payment_method == "bank" %}Chuyển khoản{% else %}Tiền mặt{% endif %}</p>
+<p>Cảm ơn quý khách!</p>
+<p class="noprint"><button onclick="window.print()">In hóa đơn</button> <a href="{% url 'products:pos' %}">Đơn mới</a></p>
+</body></html>

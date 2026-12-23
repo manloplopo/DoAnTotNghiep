@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import views
 from . import auth_views
-
+from . import pos
 app_name = "products"
 
 urlpatterns = [
@@ -55,5 +55,8 @@ urlpatterns = [
     path("thong-tin/<slug:slug>/", views.info_page, name="info_page"),
     path("favorites/", views.my_favorites, name="my_favorites"),
     path("account/", views.my_account, name="my_account"),
+    path("quay/", pos.pos_page, name="pos"),
+    path("quay/<int:order_id>/", pos.pos_receipt, name="pos_receipt"),
+
 
 ]

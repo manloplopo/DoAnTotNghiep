@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bán tại quầy</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:auto;padding:16px;color:#123;background:#fff}
+input,select,button{font:inherit;padding:8px}
+#sku{width:100%;box-sizing:border-box;border:2px solid #035383}
+table{width:100%;border-collapse:collapse;margin:12px 0}td{border-bottom:1px solid #ccd;padding:6px}
+td input{width:64px}.total{font-size:1.6rem;font-weight:700;text-align:right}
+button.pay{width:100%;background:#035383;color:#fff;border:0;margin-top:12px}
+.err{color:#b00020}#qr{max-width:240px;width:100%}
+</style></head><body>
+<p><a href="/">Về trang chủ</a></p>
+<h1>Bán tại quầy</h1>
+{% for m in messages %}<p class="err">{{ m }}</p>{% endfor %}
+<label for="sku">Quét hoặc gõ mã SKU, tên sản phẩm rồi nhấn Enter</label>
+<input id="sku" list="catalogList" autocomplete="off" autofocus>
+<datalist id="catalogList"></datalist>
+<p id="note" class="err" role="status"></p>
+<table><tbody id="rows"></tbody></table>
+<div class="total" id="total"></div>
+<form method="post" id="payForm">{% csrf_token %}
+  <input type="hidden" name="items" id="items">
+  <p><input name="name" placeholder="Tên khách (không bắt buộc)"> <input name="phone" placeholder="Số điện thoại"></p>
+  <p><label><input type="radio" name="method" value="cash" checked> Tiền mặt</label>
+     <label><input type="radio" name="method" value="bank"> Chuyển khoản</label></p>
+  <div id="cashBox">Khách đưa <input type="number" id="given" min="0" step="1000"> <b id="change"></b></div>
+  <div id="bankBox" hidden><img id="qr" alt="Mã VietQR"><br>
+     <label><input type="checkbox" name="received"> Tôi đã kiểm tra và nhận được tiền</label></div>
+  <button class="pay">Thanh toán và in hóa đơn</button>
+</form>
+{{ catalog|json_script:"catalog" }}
+{{ items_json|json_script:"old" }}
+{{ qr_base|json_script:"qrbase" }}
+<script>
+const $ = id => document.getElementById(id);
+const catalog = JSON.parse($("catalog").textContent);
+const bySku = Object.fromEntries(catalog.map(p => [p.sku, p]));
+const money = n => n.toLocaleString("vi-VN") + " đ";
+const form = $("payForm");
+let cart = [];
+try { cart = JSON.parse(JSON.parse($("old").textContent)).filter(c => bySku[c.sku]); } catch (e) {}
+
+catalog.forEach(p => $("catalogList").append(new Option(p.name, p.sku)));
+
+function total() { return cart.reduce((s, c) => s + bySku[c.sku].price * c.qty, 0); }
+
+function sums() {
+  $("total").textContent = money(total());
+  $("items").value = JSON.stringify(cart);
+  const back = Number($("given").value) - total();
+  $("change").textContent = $("given").value === "" ? "" : back >= 0 ? "Tiền thối " + money(back) : "Còn thiếu " + money(-back);
+  if (form.elements.method.value === "bank") {
+    const src = JSON.parse($("qrbase").textContent) + "&amount=" + total();
+    if ($("qr").getAttribute("src") !== src) $("qr").src = src;
+  }
+}
+
+function draw() {
+  $("rows").replaceChildren(...cart.map((c, i) => {
+    const p = bySku[c.sku], tr = document.createElement("tr");
+    const cell = el => { const td = document.createElement("td"); td.append(el); tr.append(td); };
+    cell(p.name + " (còn " + p.stock + ")");
+    if (p.sizes.length) {
+      const s = document.createElement("select");
+      s.append(new Option("Chọn size", ""), ...p.sizes.map(x => new Option(x, x)));
+      s.value = c.size; s.onchange = () => { c.size = s.value; sums(); }; cell(s);
+    } else cell("");
+    const q = document.createElement("input");
+    q.type = "number"; q.min = 1; q.value = c.qty;
+    q.oninput = () => { c.qty = Math.max(parseInt(q.value) || 1, 1); sums(); }; cell(q);
+    cell(money(p.price));
+    const x = document.createElement("button");
+    x.type = "button"; x.textContent = "Xóa"; x.onclick = () => { cart.splice(i, 1); draw(); }; cell(x);
+    return tr;
+  }));
+  sums();
+}
+
+$("sku").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const v = $("sku").value.trim();
+  const p = bySku[v] || catalog.find(x => x.name.toLowerCase() === v.toLowerCase());
+  if (!p) { $("note").textContent = "Không tìm thấy “" + v + "”."; return; }
+  $("note").textContent = "";
+  const line = cart.find(c => c.sku === p.sku && !p.sizes.length);
+  if (line) line.qty++; else cart.push({sku: p.sku, size: "", qty: 1});
+  $("sku").value = ""; draw();
+});
+$("given").oninput = sums;
+form.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault(); });
+form.addEventListener("change", () => {
+  const bank = form.elements.method.value === "bank";
+  $("bankBox").hidden = !bank; $("cashBox").hidden = bank; sums();
+});
+form.addEventListener("submit", () => { form.querySelector(".pay").disabled = true; });
+draw();
+</script></body></html>

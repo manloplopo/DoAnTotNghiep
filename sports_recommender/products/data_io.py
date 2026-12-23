@@ -355,9 +355,10 @@ def orders_sheet(date_from=None, date_to=None, status=""):
     if status in dict(Order.STATUS_CHOICES):
         qs = qs.filter(status=status)
 
-        header = ["Mã đơn", "Ngày đặt", "Tài khoản", "Người nhận", "Số điện thoại", "Địa chỉ",
+    header = ["Mã đơn", "Ngày đặt", "Tài khoản", "Người nhận", "Số điện thoại", "Địa chỉ",
               "Thanh toán", "Trạng thái thanh toán", "Trạng thái", "Tổng tiền (VNĐ)", "Chi tiết sản phẩm"]
     rows = []
+    # phần còn lại giữ nguyên
     for o in qs.order_by("-created_at"):
         detail = "; ".join(
             f"{i.product.name}{' (' + i.size + ')' if i.size else ''} x{i.quantity}"
