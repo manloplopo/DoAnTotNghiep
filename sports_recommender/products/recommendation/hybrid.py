@@ -91,12 +91,16 @@ def get_home_recommendations(user, top_n: int = 8, w: float = 0.5):
     cf_recs = dict(recommend_for_user_cf(user.id, top_n=15))
 
     # 2. Điểm từ Content-based (dựa trên các sản phẩm gần nhất user quan tâm)
-    recent_interactions = user_interactions.order_by("-created_at")[:3]
+    seeds = {}
+    for inter in user_interactions.order_by("-created_at")[:8]:
+        if inter.action == "rating" and (inter.rating_value or 0) <= 2:
+            continue  # bị chê thì không gợi ý món tương tự
+        seeds[inter.product_id] = max(seeds.get(inter.product_id, 0), inter.get_weight())
+
     cbf_scores = {}
-    for inter in recent_interactions:
-        similar = get_similar_products(inter.product_id, top_n=5)
-        for pid, _name, _sport, score in similar:
-            cbf_scores[pid] = cbf_scores.get(pid, 0.0) + score
+    for seed_id, weight in seeds.items():
+        for pid, _name, _sport, score in get_similar_products(seed_id, top_n=5):
+            cbf_scores[pid] = cbf_scores.get(pid, 0.0) + score * weight
 
     if not cf_recs and not cbf_scores:
         return get_popular_products(limit=top_n)
@@ -171,6 +175,9 @@ def get_hybrid_recommendations_with_reason(product_id: int, top_n: int = 4, w: f
         items.append((pid, final_score, reason))
 
     items.sort(key=lambda x: x[1], reverse=True)
+    sport = Product.objects.get(id=product_id).sport
+    allowed = set(Product.objects.filter(stock__gt=0, sport=sport).values_list("id", flat=True))
+    items = [x for x in items if x[0] in allowed]
     
     output = []
     max_score = items[0][1] if items and items[0][1] > 0 else 1

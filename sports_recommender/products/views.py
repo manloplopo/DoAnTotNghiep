@@ -220,7 +220,7 @@ def switch_user(request):
 
     return redirect(next_url)
 
-
+@role_required("staff", "admin")
 def api_compare_hybrid(request, product_id):
     """API tính toán nhanh điểm Hybrid khi kéo thanh trượt w."""
     try:
@@ -282,7 +282,7 @@ def _to_products(items):
 def home(request):
     user = get_session_user(request)
     has_history = bool(user and UserInteraction.objects.filter(user=user).exists())
-    ai_recs = _to_products(get_home_recommendations(user, top_n=4, w=0.5))
+    ai_recs = _to_products(get_home_recommendations(user, top_n=8, w=0.7))
 
     # Bán chạy: tổng số lượng trong các đơn chưa hủy; chưa đủ dữ liệu thì dùng lượt tương tác
     in_stock = Product.objects.filter(stock__gt=0)
@@ -418,7 +418,7 @@ def product_detail(request, product_id):
         existing_rating = None
 
     # Lấy danh sách gợi ý kèm lý do trực quan
-    recommended_products = get_hybrid_recommendations_with_reason(product.id, top_n=4, w=0.5)
+    recommended_products = get_hybrid_recommendations_with_reason(product.id, top_n=8, w=0.7)
 
     # Nếu chưa đủ dữ liệu (Cold-start), fallback sang sản phẩm cùng môn thể thao
     if not recommended_products:
@@ -458,6 +458,10 @@ def toggle_favorite(request, product_id):
 def submit_rating(request, product_id):
     product = get_object_or_404(Product, id=product_id)
     user = get_session_user(request)
+    if not OrderDetail.objects.filter(
+            order__user=user, order__status="completed", product=product).exists():
+        messages.error(request, "Bạn cần mua và nhận hàng trước khi đánh giá.")
+        return redirect("products:product_detail", product_id=product.id)
     try:
         value = int(request.POST.get("rating_value", 0))
     except ValueError:
@@ -467,7 +471,7 @@ def submit_rating(request, product_id):
             user=user, product=product, action="rating", defaults={"rating_value": value})
     return redirect("products:product_detail", product_id=product.id)
 
-
+@role_required("staff", "admin")
 def compare_algorithms(request, product_id):
     product = get_object_or_404(Product, id=product_id)
 
@@ -710,7 +714,7 @@ def order_detail(request, order_id):
 ORDER_TRANSITIONS = {
     "pending": ["confirmed", "cancelled"],
     "confirmed": ["shipping", "cancelled"],
-    "shipping": ["completed"],
+    "shipping": ["completed", "cancelled"],
     "completed": [],
     "cancelled": [],
 }

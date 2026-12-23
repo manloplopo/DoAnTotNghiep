@@ -345,7 +345,7 @@ class KiemThuNhapTepTests(TestCase):
     """STT 13: nhập tệp sản phẩm có dòng lỗi."""
 
     CSV = (
-        "sku,name,sport,brand,price,stock\n"
+        "sku,name,sport,brand,price,stock_add\n"
         "SP-1,Vot A,cau_long,Yonex,2500000,10\n"
         "SP-2,Vot B,xyz,Yonex,abc,5\n"          # dòng 3: môn sai + giá không phải số
         "SP-3,Vot C,tennis,Wilson,1800000,7\n"
